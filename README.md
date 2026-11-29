@@ -3,6 +3,8 @@
 Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka
 **Bank Negara Malaysia (BNM)**, **OpenDOSM** dan **PriceCatcher (KPDN)**.
 
+![Laman utama](docs/screenshots/home.png)
+
 ## Apa yang ia jawab
 
 - Berapa kos bakul 20 barangan asas di setiap daerah, bulan demi bulan?
@@ -59,6 +61,19 @@ Untuk bina lebih pantas dengan 3 bulan sahaja:
 
 ```powershell
 $env:KHK_MONTHS="3"; python -m etl.build
+```
+
+Jana semula sebahagian sahaja (tanpa muat turun semula):
+
+```powershell
+python -m etl.build --basket-only    # selepas mengubah etl/basket.json
+python -m etl.build --profiles-only  # selepas mengubah logik profil daerah
+```
+
+Ujian asap semua laluan:
+
+```powershell
+python scripts/smoke.py
 ```
 
 ## Sumber data
