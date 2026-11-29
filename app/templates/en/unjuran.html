@@ -1,0 +1,254 @@
+{% extends "en/base.html" %}
+{% block title %}Five-year price projection — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Projection</div>
+  <h1>Basic basket prices: the next five years</h1>
+  <p class="lead">
+    This projection uses the 36-month PriceCatcher trend for each district. The second chart
+    tests the same model against the last 12 months, so you can judge how much to trust it.
+  </p>
+
+  <form method="get" action="/unjuran" class="card" style="margin-top:20px">
+    <div class="form-grid">
+      <div class="field">
+        <label for="area">District</label>
+        <select id="area" name="area">
+          {% for st in options|groupby('state') %}
+            <optgroup label="{{ st.grouper }}">
+              {% for o in st.list %}
+              <option value="{{ o.state }}|{{ o.district }}" {% if o.state ~ '|' ~ o.district == area %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field" style="justify-content:end">
+        <label>&nbsp;</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" type="submit">Change district</button>
+          <a class="btn ghost" href="/unjuran/pdf?area={{ area|urlencode }}">Download PDF</a>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {% if proj %}
+  <div class="grid-4" style="margin-top:24px">
+    <div class="stat accent">
+      <div class="label">Current cost</div>
+      <div class="value">RM {{ proj.actual[-1]|rm(2) }}</div>
+      <div class="foot">{{ proj.months[-1]|month_l(lang) }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">2031 projection (base)</div>
+      <div class="value">RM {{ proj.table[-1].base|rm(2) }}</div>
+      <div class="foot">{{ '%+.1f'|format(proj.table[-1].change * 100) }}% versus today</div>
+    </div>
+    <div class="stat">
+      <div class="label">Growth rate</div>
+      <div class="value">{{ proj.cagr|pct }}</div>
+      <div class="foot">a year ({{ proj.monthly_growth|pct(2) }} a month){% if proj.anchor %} · CPI food {{ proj.anchor|pct(2) }}{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Backtest</div>
+      <div class="value">{{ proj.mape|pct }}</div>
+      <div class="foot">MAPE over the last 12 months</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+      <div>
+        <h3 style="margin-bottom:2px">Five-year projection</h3>
+        <div class="small muted">{{ chosen.district }}, {{ chosen.state }} · 36 months of history + 60 months projected</div>
+        <div class="tiny muted">Local trend blended with CPI food inflation (2/3) to avoid projecting deflation.</div>
+      </div>
+      <div class="pill-row">
+        <span class="pill"><i class="legend-dot" style="background:#2563EB"></i> Actual</span>
+        <span class="pill"><i class="legend-dot" style="background:#CA8A04"></i> Base projection</span>
+        <span class="pill"><i class="legend-dot" style="background:#DBEAFE"></i> 80% range</span>
+      </div>
+    </div>
+    <div class="chart lg" style="margin-top:18px"><canvas id="forecastChart"></canvas></div>
+  </div>
+
+  <div class="split" style="margin-top:24px">
+    <div class="card">
+      <h3>Model check: projection vs actual</h3>
+      <p class="small muted">The model is trained up to 12 months ago, then projected forward and compared with actual prices.</p>
+      <div class="chart sm"><canvas id="backtestChart"></canvas></div>
+      <p class="tiny muted" style="margin-top:8px">
+        MAPE {{ proj.mape|pct }} · {{ proj.points }} data points · log deviation {{ proj.sigma|rm(3) }}
+      </p>
+    </div>
+
+    <div class="card flush table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Year</th><th class="num">Base</th><th class="num">Low</th><th class="num">High</th><th class="num">Δ</th></tr>
+        </thead>
+        <tbody>
+          {% for row in proj.table %}
+          <tr>
+            <td><strong>{{ row.year }}</strong></td>
+            <td class="num">RM {{ row.base|rm(2) }}</td>
+            <td class="num muted">RM {{ row.low|rm(2) }}</td>
+            <td class="num muted">RM {{ row.high|rm(2) }}</td>
+            <td class="num"><span class="badge {{ 'warn' if row.change > 0.1 else '' }}">{{ '%+.1f'|format(row.change * 100) }}%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div style="padding:14px 16px">
+        <p class="tiny muted" style="margin:0">Low/High is an 80% confidence range based on historical deviation.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top:24px">
+    <strong>Read with care.</strong> This projection extends historical trends; it is not an
+    official forecast. Policy changes (subsidies, taxes, supply), weather and economic shocks
+    can move actual prices. Use the range, not a single number.
+  </div>
+  {% else %}
+  <div class="callout danger" style="margin-top:24px">
+    There is not enough historical data to project this district.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if proj %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const proj = {{ proj|tojson }};
+  const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const fmtMonth = (m) => {
+    const [y, mo] = m.split("-");
+    return `${names[Number(mo) - 1]} ${y.slice(2)}`;
+  };
+
+  const labels = proj.months.concat(proj.forecast_months);
+  const actual = proj.actual.concat(Array(proj.forecast_months.length).fill(null));
+  const bridge = (arr) => {
+    const out = Array(proj.months.length - 1).fill(null);
+    out.push(proj.actual[proj.actual.length - 1]);
+    return out.concat(arr);
+  };
+  const base = bridge(proj.base);
+  const low = bridge(proj.low);
+  const high = bridge(proj.high);
+
+  new Chart(document.getElementById("forecastChart"), {
+    type: "line",
+    data: {
+      labels: labels.map(fmtMonth),
+      datasets: [
+        {
+          label: "80% range (low)",
+          data: low,
+          borderWidth: 0,
+          pointRadius: 0,
+          fill: false,
+          tension: .2,
+        },
+        {
+          label: "80% range",
+          data: high,
+          borderWidth: 0,
+          pointRadius: 0,
+          backgroundColor: "rgba(37,99,235,.14)",
+          fill: "-1",
+          tension: .2,
+        },
+        {
+          label: "Actual",
+          data: actual,
+          borderColor: "#2563EB",
+          backgroundColor: "rgba(37,99,235,.10)",
+          borderWidth: 2.2,
+          pointRadius: 0,
+          fill: false,
+          tension: .25,
+        },
+        {
+          label: "Base projection",
+          data: base,
+          borderColor: "#CA8A04",
+          borderWidth: 2,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          fill: false,
+          tension: .2,
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) =>
+              c.dataset.label.includes("low") ? null : `${c.dataset.label}: RM${Number(c.raw).toFixed(2)}`,
+          },
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
+      },
+    },
+  });
+
+  const n = proj.actual.length;
+  const k = proj.backtest_pred.length;
+  const start = n - k - 1;
+  const pred = Array(Math.max(0, start)).fill(null);
+  pred.push(proj.actual[start]);
+  proj.backtest_pred.forEach((v) => pred.push(v));
+
+  new Chart(document.getElementById("backtestChart"), {
+    type: "line",
+    data: {
+      labels: proj.months.map(fmtMonth),
+      datasets: [
+        {
+          label: "Actual",
+          data: proj.actual,
+          borderColor: "#2563EB",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: .25,
+        },
+        {
+          label: "Model projection",
+          data: pred,
+          borderColor: "#CA8A04",
+          borderWidth: 2,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          tension: .2,
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { boxWidth: 12, boxHeight: 12, usePointStyle: true } },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: RM${Number(c.raw).toFixed(2)}` } },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
+      },
+    },
+  });
+</script>
+{% endif %}
+{% endblock %}

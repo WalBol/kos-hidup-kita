@@ -1,0 +1,177 @@
+{% extends "en/base.html" %}
+{% block title %}About & methodology — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">About</div>
+  <h1>How these numbers are calculated</h1>
+  <p class="lead">
+    Kos Hidup Kita is an open-data project that combines three official sources to answer one
+    question: what does basic food cost in a district, and how heavy is that burden on the
+    households living there?
+  </p>
+
+  <div class="grid-3" style="margin-top:26px">
+    <div class="card">
+      <div class="badge">1</div>
+      <h3 style="margin-top:12px">Prices</h3>
+      <p class="small muted">
+        Every month, PriceCatcher records prices in wet markets, supermarkets and shops.
+        We take the median price of each item by district, requiring at least three premises
+        to report that item.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge">2</div>
+      <h3 style="margin-top:12px">Basket</h3>
+      <p class="small muted">
+        20 basic items with estimated monthly quantities for a four-person household:
+        protein, carbohydrates, vegetables, spices and kitchen staples.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge">3</div>
+      <h3 style="margin-top:12px">Burden</h3>
+      <p class="small muted">
+        The basket cost is compared with the district's median household income (HIES).
+        The ratio shows what share of income goes to basic food.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Formulas</h2>
+      <div class="card">
+        <p class="small"><strong>Basket cost</strong></p>
+        <p class="small muted" style="font-family:ui-monospace,Consolas,monospace">
+          Cost = Σ (median item price × monthly quantity)
+        </p>
+        <p class="small" style="margin-top:16px"><strong>Price priority</strong></p>
+        <ol class="small muted" style="padding-left:18px">
+          <li>District median (≥ 3 premises reporting)</li>
+          <li>State median (≥ 5 premises reporting)</li>
+          <li>National median</li>
+        </ol>
+        <p class="small" style="margin-top:16px"><strong>Basket burden</strong></p>
+        <p class="small muted" style="font-family:ui-monospace,Consolas,monospace">
+          Burden = basket cost ÷ median household income
+        </p>
+        <p class="small" style="margin-top:16px"><strong>Calculator</strong></p>
+        <p class="small muted" style="font-family:ui-monospace,Consolas,monospace">
+          Food cost = basket × (household size ÷ 4)<sup>0.85</sup>
+        </p>
+        <p class="tiny muted">
+          The 0.85 exponent approximates economies of scale: a household twice as large does
+          not need twice as much food.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h2>Data sources</h2>
+      <div class="table-wrap card flush">
+        <table class="data">
+          <thead><tr><th>Data</th><th>Source</th><th>Frequency</th></tr></thead>
+          <tbody>
+            <tr><td>Item prices</td><td>PriceCatcher (KPDN)</td><td>Monthly</td></tr>
+            <tr><td>District income & poverty</td><td>DOSM (HIES)</td><td>2–3 years</td></tr>
+            <tr><td>District population</td><td>DOSM</td><td>Annual</td></tr>
+            <tr><td>OPR</td><td>BNM</td><td>Each MPC decision</td></tr>
+            <tr><td>Lending rates</td><td>BNM</td><td>Monthly</td></tr>
+            <tr><td>Household debt</td><td>BNM</td><td>Monthly</td></tr>
+            <tr><td>Loans by state</td><td>BNM</td><td>Monthly</td></tr>
+            <tr><td>Fuel prices</td><td>Ministry of Finance</td><td>Weekly</td></tr>
+            <tr><td>CPI</td><td>DOSM</td><td>Monthly</td></tr>
+            <tr><td>Unemployment</td><td>DOSM (LFS)</td><td>Monthly</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tiny muted" style="margin-top:10px">
+        All links are available at <a href="https://data.bnm.gov.my" target="_blank" rel="noopener">data.bnm.gov.my</a>,
+        <a href="https://open.dosm.gov.my" target="_blank" rel="noopener">open.dosm.gov.my</a> and
+        <a href="https://data.gov.my" target="_blank" rel="noopener">data.gov.my</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Limits and caveats</h2>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="callout warn">
+      <strong>Not the full cost of living.</strong> This basket covers basic food only. It excludes
+      rent, utilities, transport, education, healthcare, childcare and savings.
+    </div>
+    <div class="callout">
+      <strong>Income is a snapshot.</strong> HIES data is updated every 2–3 years.
+      Salary changes since the reference year are not reflected in the burden ratio.
+    </div>
+    <div class="callout info">
+      <strong>PriceCatcher is not the CPI.</strong> It is price surveillance at selected premises.
+      Official inflation should use DOSM's CPI.
+    </div>
+    <div class="callout info">
+      <strong>District mapping.</strong> District names in PriceCatcher, DOSM and map boundaries
+      are not perfectly uniform. We use an alias table and state medians as a fallback;
+      price coverage is shown for every district.
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Price projection</h2>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card">
+      <h3>Model</h3>
+      <p class="small muted">Log-linear trend over the last 36 months for each district:</p>
+      <p class="small" style="font-family:var(--font-mono)">log(cost) = a + g × month</p>
+      <p class="small muted">The rate <em>g</em> is blended with CPI food inflation (2/3 CPI + 1/3 local trend) and capped between −0.5% and +2.0% a month, so projections do not drift into unrealistic deflation. The 80% range uses historical deviation and widens with the horizon.</p>
+      <p class="small muted" style="margin-bottom:0">Backtest: the model is trained on the first 24 months, projected 12 months forward, then compared with actual prices (MAPE).</p>
+    </div>
+    <div class="callout warn" style="align-self:start">
+      <strong>Not an official forecast.</strong> The model does not know subsidy policy, weather,
+      global supply or economic shocks. It only extends trends that have already happened.
+      Use the Low–High range, not a single number, and consult official sources before
+      making decisions.
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>PDF reports</h2>
+  <div class="card">
+    <p class="small muted">
+      Every district and projection page can be downloaded as an A4 PDF report containing the
+      basket breakdown, 36-month trend, five-year projection and methodology notes. Reports are
+      generated with headless Chrome and cached for 24 hours.
+    </p>
+    <a class="btn ghost small" href="/kawasan/Selangor/Petaling/pdf">Sample PDF report</a>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Data status</h2>
+  <div class="card">
+    <dl class="kv">
+      <dt>Basket month</dt><dd>{{ s.basket_month|month_l(lang) }}</dd>
+      <dt>Districts</dt><dd>{{ s.districts }}</dd>
+      <dt>National median basket</dt><dd>RM {{ s.basket|rm(2) }}</dd>
+      <dt>Latest OPR</dt><dd>{{ s.opr.rate|rm(2) }}% ({{ s.opr.date|date_l(lang) }})</dd>
+      <dt>Household debt</dt><dd>RM {{ (s.debt.total / 1000000000000)|rm(2) }} trillion ({{ s.debt.date|month_l(lang) }})</dd>
+    </dl>
+    <p class="tiny muted" style="margin-top:14px">
+      Updated manually through the ETL pipeline. To rebuild:
+      <code>python -m etl.build</code>.
+    </p>
+  </div>
+
+  <div class="callout" style="margin-top:22px">
+    <strong>Disclaimer:</strong> this is an independent project for education and research.
+    It is not an official government website and not financial advice. Check the original
+    sources before making decisions.
+  </div>
+</section>
+{% endblock %}

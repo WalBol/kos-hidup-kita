@@ -3,6 +3,9 @@
 Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka
 **Bank Negara Malaysia (BNM)**, **OpenDOSM** dan **PriceCatcher (KPDN)**.
 
+The interface is **English by default**, with a one-click **BM/EN toggle**. All pages,
+charts, basket labels and PDF reports switch language.
+
 ![Laman utama](docs/screenshots/home.png)
 
 | Peta & perbandingan dua daerah | Unjuran 5 tahun + ujian belakang |
@@ -116,6 +119,14 @@ python scripts/smoke.py
 Antara muka mengikut [Malaysia Government Design System (MYDS)](https://design.digital.gov.my):
 primary `#2563EB`, font Inter (body) dan Poppins (heading), jejari 8/12px, dan token
 warna MYDS. Komponen menggunakan corak MYDS (phase banner, callout, tag, table, button).
+
+## Bahasa
+
+- Default: **English**.
+- Toggle **BM/EN** di pengepala; pilihan disimpan dalam cookie `khk_lang`.
+- Template disimpan dalam `app/templates/en/` dan `app/templates/ms/`.
+- Laporan PDF mengikut bahasa semasa antara muka.
+- Label bakul mempunyai `label` (BM) dan `label_en` dalam `etl/basket.json`.
 
 ## PDF
 

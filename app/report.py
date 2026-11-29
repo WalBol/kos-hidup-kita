@@ -5,27 +5,113 @@ import html
 import math
 from datetime import datetime
 
-MONTHS_MS = [
-    "Jan", "Feb", "Mac", "Apr", "Mei", "Jun",
-    "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis",
-]
+from . import i18n
+
+TEXT = {
+    "en": {
+        "title": "Cost of Living Report",
+        "subtitle": "Basic basket report · open data",
+        "generated": "Generated",
+        "data": "Data",
+        "basket_line": "20-item basic basket · 4-person household · monthly",
+        "cost": "Basic basket cost",
+        "coverage": "Coverage",
+        "income": "Median income",
+        "household": "Household",
+        "burden": "Basket burden",
+        "of_income": "of income",
+        "poverty": "Absolute poverty",
+        "district": "District",
+        "breakdown": "Basket breakdown",
+        "item": "Item",
+        "qty": "Quantity",
+        "price": "Price",
+        "line_cost": "Cost",
+        "vs": "vs KL",
+        "source": "Source",
+        "total": "Total",
+        "trend": "month trend",
+        "projection": "Five-year projection",
+        "year": "Year",
+        "base": "Base",
+        "low": "Low (80%)",
+        "high": "High (80%)",
+        "change": "Change",
+        "model": (
+            "Model: log-linear trend over the last {points} months, blended with CPI food "
+            "inflation (2/3). Monthly growth {growth:.2f}% ({cagr:.1f}% a year). "
+            "Backtest error (12-month MAPE): {mape:.1f}%."
+        ),
+        "limited": "Limited local price coverage.",
+        "limited_body": (
+            "Only {pct:.0f}% of the basket has district-level prices; the rest uses state "
+            "or national medians."
+        ),
+        "footer_left": "Sources: BNM · DOSM · PriceCatcher (KPDN). CC BY 4.0 data.",
+        "footer_right": "Not an official government site · Kos Hidup Kita",
+        "not_provided": "not available",
+    },
+    "ms": {
+        "title": "Laporan Kos Sara Hidup",
+        "subtitle": "Laporan kos bakul asas · data terbuka",
+        "generated": "Dijana",
+        "data": "Data",
+        "basket_line": "Bakul asas 20 barangan · isi rumah 4 orang · sebulan",
+        "cost": "Kos bakul asas",
+        "coverage": "Liputan",
+        "income": "Pendapatan median",
+        "household": "Isi rumah",
+        "burden": "Beban bakul",
+        "of_income": "daripada pendapatan",
+        "poverty": "Kemiskinan mutlak",
+        "district": "Daerah",
+        "breakdown": "Pecahan bakul",
+        "item": "Barangan",
+        "qty": "Kuantiti",
+        "price": "Harga",
+        "line_cost": "Kos",
+        "vs": "vs KL",
+        "source": "Sumber",
+        "total": "Jumlah",
+        "trend": "bulan",
+        "projection": "Unjuran 5 tahun",
+        "year": "Tahun",
+        "base": "Asas",
+        "low": "Rendah (80%)",
+        "high": "Tinggi (80%)",
+        "change": "Perubahan",
+        "model": (
+            "Model: trend log-linear {points} bulan terakhir, digabung dengan inflasi makanan "
+            "CPI (2/3). Pertumbuhan bulanan {growth:.2f}% ({cagr:.1f}% setahun). "
+            "Ralat ujian belakang (MAPE 12 bulan): {mape:.1f}%."
+        ),
+        "limited": "Liputan harga tempatan terhad.",
+        "limited_body": (
+            "Hanya {pct:.0f}% bakul mempunyai harga peringkat daerah; selebihnya menggunakan "
+            "median negeri atau kebangsaan."
+        ),
+        "footer_left": "Sumber: BNM · DOSM · PriceCatcher (KPDN). Data CC BY 4.0.",
+        "footer_right": "Bukan laman rasmi kerajaan · Kos Hidup Kita",
+        "not_provided": "tiada",
+    },
+}
 
 
-def _month_label(ym: str) -> str:
+def _month_label(ym: str, lang: str = "en") -> str:
     try:
         year, month = ym[:7].split("-")
-        return f"{MONTHS_MS[int(month) - 1]} {year[2:]}"
+        return f"{i18n.month_name(lang, int(month))} {year[2:]}"
     except (ValueError, IndexError):
         return ym
 
 
-def _rm(value: float, decimals: int = 2) -> str:
+def _rm(value, decimals: int = 2) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "-"
     return f"{value:,.{decimals}f}"
 
 
-def _num(value: float, decimals: int = 1) -> str:
+def _num(value, decimals: int = 1) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "-"
     return f"{value:.{decimals}f}"
@@ -49,6 +135,7 @@ def svg_chart(
     width: int = 760,
     height: int = 250,
     split_index: int | None = None,
+    lang: str = "en",
 ) -> str:
     left, right, top, bottom = 54, 14, 16, 30
     plot_w = width - left - right
@@ -102,7 +189,8 @@ def svg_chart(
             'stroke="#A1A1AA" stroke-width="1" stroke-dasharray="3 3"/>'
         )
         parts.append(
-            f'<text x="{x + 4:.1f}" y="{top + 10}" font-size="8" fill="#6B6B74">unjuran</text>'
+            f'<text x="{x + 4:.1f}" y="{top + 10}" font-size="8" fill="#6B6B74">'
+            f'{"projection" if lang == "en" else "unjuran"}</text>'
         )
 
     actual_line = _polyline(actual, x_at, y_at)
@@ -126,7 +214,7 @@ def svg_chart(
                 continue
             parts.append(
                 f'<text x="{x_at(index):.1f}" y="{height - 8}" text-anchor="middle" font-size="8.5" fill="#6B6B74">'
-                f"{_month_label(labels[index])}</text>"
+                f"{_month_label(labels[index], lang)}</text>"
             )
 
     parts.append("</svg>")
@@ -159,12 +247,18 @@ h3 { font-size: 11.5px; margin-bottom: 4px; }
 .note { background: #EFF6FF; border-left: 3px solid #2563EB; padding: 7px 10px; font-size: 9px; color: #3F3F46; margin-top: 10px; }
 .warn { background: #FEFCE8; border-left-color: #CA8A04; }
 .footer { margin-top: 18px; border-top: 1px solid #E4E4E7; padding-top: 6px; color: #6B6B74; font-size: 8px; display: flex; justify-content: space-between; }
-.pill { display: inline-block; background: #EFF6FF; color: #1D4ED8; border-radius: 999px; padding: 1px 7px; font-size: 8px; font-weight: 600; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 """
 
 
-def district_report_html(profile: dict, lines: list[dict], trend: list[dict], proj: dict | None) -> str:
+def district_report_html(
+    profile: dict,
+    lines: list[dict],
+    trend: list[dict],
+    proj: dict | None,
+    lang: str = "en",
+) -> str:
+    lang = i18n.normalise(lang)
+    t = TEXT[lang]
     month = str(profile["month"])
     generated = datetime.now().strftime("%d/%m/%Y %H:%M")
     district = html.escape(str(profile["district"]))
@@ -179,13 +273,15 @@ def district_report_html(profile: dict, lines: list[dict], trend: list[dict], pr
             diff_text = f"{diff:+.1f}%"
         else:
             diff_text = "-"
+        label = (line.get("label_en") or line["label"]) if lang == "en" else line["label"]
+        source = i18n.source_label(line.get("source"), lang)
         rows.append(
-            f"<tr><td>{html.escape(line['label'])}</td>"
+            f"<tr><td>{html.escape(label)}</td>"
             f"<td class='num'>{line['qty']} × {html.escape(line['unit'])}</td>"
             f"<td class='num'>RM {_rm(line['price'])}</td>"
             f"<td class='num'>RM {_rm(line['cost'])}</td>"
             f"<td class='num'>{diff_text}</td>"
-            f"<td>{html.escape(str(line['source']))}</td></tr>"
+            f"<td>{html.escape(source)}</td></tr>"
         )
 
     trend_svg = ""
@@ -196,6 +292,7 @@ def district_report_html(profile: dict, lines: list[dict], trend: list[dict], pr
             [None] * len(series),
             labels=[row["month"] for row in trend],
             height=190,
+            lang=lang,
         )
 
     projection_svg = ""
@@ -215,6 +312,7 @@ def district_report_html(profile: dict, lines: list[dict], trend: list[dict], pr
             labels=months,
             height=230,
             split_index=len(proj["actual"]) - 1,
+            lang=lang,
         )
         rows_p = []
         for row in proj["table"]:
@@ -224,70 +322,73 @@ def district_report_html(profile: dict, lines: list[dict], trend: list[dict], pr
                 f"<td class='num'>{row['change'] * 100:+.1f}%</td></tr>"
             )
         projection_table = (
-            "<table class='table'><thead><tr><th>Tahun</th><th class='num'>Asas</th>"
-            "<th class='num'>Rendah (80%)</th><th class='num'>Tinggi (80%)</th>"
-            "<th class='num'>Perubahan</th></tr></thead><tbody>"
+            f"<table class='table'><thead><tr><th>{t['year']}</th><th class='num'>{t['base']}</th>"
+            f"<th class='num'>{t['low']}</th><th class='num'>{t['high']}</th>"
+            f"<th class='num'>{t['change']}</th></tr></thead><tbody>"
             + "".join(rows_p)
             + "</tbody></table>"
         )
-        projection_note = (
-            f"Model: trend log-linear {proj['points']} bulan terakhir, digabung dengan "
-            f"inflasi makanan CPI (2/3). Pertumbuhan bulanan "
-            f"{proj['monthly_growth'] * 100:.2f}% ({proj['cagr'] * 100:.1f}% setahun). "
-            f"Ralat ujian belakang (MAPE 12 bulan): {proj['mape'] * 100:.1f}%."
+        projection_note = t["model"].format(
+            points=proj["points"],
+            growth=proj["monthly_growth"] * 100,
+            cagr=proj["cagr"] * 100,
+            mape=proj["mape"] * 100,
         )
 
     coverage_note = ""
     if profile["coverage"] < 0.5:
         coverage_note = (
-            "<div class='note warn'><strong>Liputan harga tempatan terhad.</strong> "
-            f"Hanya {profile['coverage'] * 100:.0f}% bakul mempunyai harga peringkat daerah; "
-            "selebihnya menggunakan median negeri atau kebangsaan.</div>"
+            f"<div class='note warn'><strong>{t['limited']}</strong> "
+            + t["limited_body"].format(pct=profile["coverage"] * 100)
+            + "</div>"
         )
 
+    share = profile.get("share_income")
+    share_text = f"{_num((share or 0) * 100, 1)}%" if share is not None else "-"
+
     return f"""<!doctype html>
-<html lang="ms"><head><meta charset="utf-8">
+<html lang="{lang}"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600&display=swap" rel="stylesheet">
-<title>Laporan Kos Sara Hidup — {district}, {state}</title>
+<title>{t['title']} — {district}, {state}</title>
 <style>{STYLE}</style></head>
 <body>
   <div class="brand">
     <div class="brand-left">
       <div class="logo">KHK</div>
-      <div><strong>Kos Hidup Kita</strong><small>Laporan kos bakul asas · data terbuka</small></div>
+      <div><strong>Kos Hidup Kita</strong><small>{t['subtitle']}</small></div>
     </div>
-    <div class="meta">Dijana {generated}<br>Data {_month_label(month)}</div>
+    <div class="meta">{t['generated']} {generated}<br>{t['data']} {i18n.month_label(month, lang)}</div>
   </div>
 
   <h1 style="margin-top:14px">{district}, {state}</h1>
-  <div style="color:#6B6B74;font-size:10px">Bakul asas 20 barangan · isi rumah 4 orang · sebulan</div>
+  <div style="color:#6B6B74;font-size:10px">{t['basket_line']}</div>
 
   <div class="grid">
-    <div class="stat"><div class="k">Kos bakul asas</div><div class="v">RM {_rm(profile['cost'])}</div><div class="s">Liputan {profile['coverage'] * 100:.0f}%</div></div>
-    <div class="stat"><div class="k">Pendapatan median</div><div class="v">RM {_rm(profile['income_median'], 0)}</div><div class="s">Isi rumah</div></div>
-    <div class="stat"><div class="k">Beban bakul</div><div class="v">{_num((profile['share_income'] or 0) * 100, 1)}%</div><div class="s">daripada pendapatan</div></div>
-    <div class="stat"><div class="k">Kemiskinan mutlak</div><div class="v">{_num(profile['poverty_absolute'], 1)}%</div><div class="s">Daerah</div></div>
+    <div class="stat"><div class="k">{t['cost']}</div><div class="v">RM {_rm(profile['cost'])}</div><div class="s">{t['coverage']} {profile['coverage'] * 100:.0f}%</div></div>
+    <div class="stat"><div class="k">{t['income']}</div><div class="v">RM {_rm(profile['income_median'], 0)}</div><div class="s">{t['household']}</div></div>
+    <div class="stat"><div class="k">{t['burden']}</div><div class="v">{share_text}</div><div class="s">{t['of_income']}</div></div>
+    <div class="stat"><div class="k">{t['poverty']}</div><div class="v">{_num(profile['poverty_absolute'], 1)}%</div><div class="s">{t['district']}</div></div>
   </div>
 
   {coverage_note}
 
-  <h2>Pecahan bakul</h2>
+  <h2>{t['breakdown']}</h2>
   <table class="table">
-    <thead><tr><th>Barangan</th><th class="num">Kuantiti</th><th class="num">Harga</th><th class="num">Kos</th><th class="num">vs KL</th><th>Sumber</th></tr></thead>
-    <tbody>{''.join(rows)}<tr><td colspan="3"><strong>Jumlah</strong></td><td class="num"><strong>RM {_rm(profile['cost'])}</strong></td><td colspan="2"></td></tr></tbody>
+    <thead><tr><th>{t['item']}</th><th class="num">{t['qty']}</th><th class="num">{t['price']}</th><th class="num">{t['line_cost']}</th><th class="num">{t['vs']}</th><th>{t['source']}</th></tr></thead>
+    <tbody>{''.join(rows)}<tr><td colspan="3"><strong>{t['total']}</strong></td><td class="num"><strong>RM {_rm(profile['cost'])}</strong></td><td colspan="2"></td></tr></tbody>
   </table>
 
-  <h2>Trend {len(trend)} bulan</h2>
+  <h2>{len(trend)} {t['trend']}</h2>
   {trend_svg}
 
   <div style="break-before: page"></div>
-  <h2 style="margin-top:0">Unjuran 5 tahun</h2>
+  <h2 style="margin-top:0">{t['projection']}</h2>
   {projection_svg}
   {projection_table}
   <div class="note">{projection_note}</div>
 
   <div class="footer">
-    <span>Sumber: BNM · DOSM · PriceCatcher (KPDN). Data CC BY 4.0.</span>
-    <span>Bukan laman rasmi kerajaan · Kos Hidup Kita</span>
+    <span>{t['footer_left']}</span>
+    <span>{t['footer_right']}</span>
   </div>
 </body></html>"""

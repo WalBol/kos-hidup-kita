@@ -134,6 +134,17 @@ def debt_composition() -> pd.DataFrame:
             "other_purposes": "Lain-lain",
         }
     ).fillna(df["purpose"])
+    df["label_en"] = df["purpose"].map(
+        {
+            "residential_property": "Residential property",
+            "fixed_assets_vehicles_cars": "Vehicles",
+            "personal_uses": "Personal use",
+            "non_residential_property": "Non-residential property",
+            "securities": "Securities",
+            "credit_card": "Credit cards",
+            "other_purposes": "Other",
+        }
+    ).fillna(df["purpose"])
     return df
 
 

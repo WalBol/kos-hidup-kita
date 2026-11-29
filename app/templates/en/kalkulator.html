@@ -1,0 +1,116 @@
+{% extends "en/base.html" %}
+{% block title %}Living cost calculator — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Calculator</div>
+  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">What is your monthly budget?</h1>
+  <p class="lead">
+    Pick an area and household size. We use the basic basket cost there, current fuel
+    prices and your housing payment to estimate your full monthly budget.
+  </p>
+
+  <div class="split" style="margin-top:28px">
+    <form class="card" method="get" action="/kalkulator">
+      <h3>Household details</h3>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field" style="grid-column:1/-1">
+          <label for="area">District</label>
+          <select id="area" name="area">
+            {% for st in options|groupby('state') %}
+              <optgroup label="{{ st.grouper }}">
+                {% for o in st.list %}
+                <option value="{{ o.state }}|{{ o.district }}" {% if o.state == state and o.district == district %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="size">Household size</label>
+          <input id="size" name="size" type="number" min="1" max="12" step="1" value="{{ result.size|int }}">
+          <span class="hint">Food cost is scaled for economies of scale.</span>
+        </div>
+        <div class="field">
+          <label for="fuel">Petrol use (litres/month)</label>
+          <input id="fuel" name="fuel" type="number" min="0" max="500" step="10" value="{{ result.fuel|int }}">
+          <span class="hint">Example: 100 L ≈ 1,200 km a month.</span>
+        </div>
+        <div class="field">
+          <label for="housing">Monthly rent / instalment (RM)</label>
+          <input id="housing" name="housing" type="number" min="0" step="50" value="{{ result.housing|int }}">
+          <span class="hint">Leave blank if none.</span>
+        </div>
+        <div class="field" style="justify-content:end">
+          <label class="check"><input type="checkbox" name="budi" value="1" {% if result.budi %}checked{% endif %}> RON95 at BUDI 95 price</label>
+          <span class="hint">Market RM{{ result.fuel_market|rm(2) }} · BUDI 95 RM{{ result.fuel_budi|rm(2) }}. Using: RM{{ result.fuel_price|rm(2) }}/litre.</span>
+        </div>
+      </div>
+      <button class="btn" style="margin-top:18px;width:100%" type="submit">Calculate budget</button>
+      <p class="tiny muted" style="margin-top:12px">
+        An estimate only, not financial advice. The figure for {{ result.size|int }} household members
+        does not account for diet, health or special needs.
+      </p>
+    </form>
+
+    <div>
+      <div class="card">
+        <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.1em">Estimated monthly cost · {{ district }}, {{ state }}</div>
+        <div class="result-total" style="margin-top:8px">RM {{ result.total|rm(2) }}</div>
+        <p class="small muted" style="margin-bottom:0">
+          {{ result.share|pct }} of median income RM {{ result.income|rm(0) }}
+        </p>
+
+        <div class="breakdown">
+          <div class="breakdown-row">
+            <span>Basic food</span>
+            <div class="bar"><span style="width:{{ (result.basket / result.total * 100)|round(1) }}%"></span></div>
+            <span class="num">RM {{ result.basket|rm(2) }}</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Transport</span>
+            <div class="bar"><span style="width:{{ (result.fuel_cost / result.total * 100)|round(1) }}%;background:#CA8A04"></span></div>
+            <span class="num">RM {{ result.fuel_cost|rm(2) }}</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Housing</span>
+            <div class="bar"><span style="width:{{ (result.housing / result.total * 100)|round(1) }}%;background:#1E40AF"></span></div>
+            <span class="num">RM {{ result.housing|rm(2) }}</span>
+          </div>
+        </div>
+
+        <hr class="hr">
+        <div class="grid-2" style="gap:12px">
+          <div>
+            <div class="tiny muted">Left after costs</div>
+            <div style="font-family:var(--font-heading);font-size:1.5rem" class="{{ 'muted' if result.leftover < 0 else '' }}">
+              {{ '−' if result.leftover < 0 else '' }}RM {{ (result.leftover|abs)|rm(2) }}
+            </div>
+          </div>
+          <div>
+            <div class="tiny muted">Cost per person</div>
+            <div style="font-family:var(--font-heading);font-size:1.5rem">RM {{ result.per_person|rm(2) }}</div>
+          </div>
+        </div>
+        {% if result.leftover < 0 %}
+        <div class="callout warn" style="margin-top:16px">
+          The estimate exceeds median income in this area. Recheck your rent, number of
+          vehicles or household size.
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Assumptions</h3>
+        <ul class="small muted" style="padding-left:18px;margin:0">
+          <li>Four-person basket = RM {{ chosen.cost|rm(2) }} ({{ result.size|int }} people × factor {{ result.scale|rm(2) }}).</li>
+          <li>Petrol {{ result.fuel|int }} L × RM {{ result.fuel_price|rm(2) }}.</li>
+          <li>Median household income in {{ district }}: RM {{ result.income|rm(0) }}.</li>
+          <li>Excludes utilities, insurance, education, healthcare and savings.</li>
+        </ul>
+        <a class="small" href="/kawasan/{{ state|urlencode }}/{{ district|urlencode }}">See this district's price breakdown →</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

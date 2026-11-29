@@ -1,21 +1,21 @@
-{% extends "base.html" %}
-{% block title %}Harga barangan — Kos Hidup Kita{% endblock %}
+{% extends "en/base.html" %}
+{% block title %}Item prices — Kos Hidup Kita{% endblock %}
 
 {% block content %}
 <section class="section wrap">
   <div class="eyebrow">PriceCatcher · KPDN</div>
-  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">Harga barangan, negeri demi negeri</h1>
+  <h1>Item prices, state by state</h1>
   <p class="lead">
-    Lebih 1.7 juta harga direkod setiap bulan di hampir 4,000 premis. Pilih barangan
-    untuk melihat harga median kebangsaan dan perbandingan antara negeri.
+    More than 1.7 million prices are recorded every month across almost 4,000 premises.
+    Pick an item to see the national median price and compare states.
   </p>
 
   <form method="get" action="/harga" style="margin-top:22px">
     <div class="field" style="max-width:520px">
-      <label for="code">Pilih barangan</label>
+      <label for="code">Choose an item</label>
       <select id="code" name="code" onchange="this.form.submit()">
         {% for st in rows|groupby('item_group') %}
-          <optgroup label="{{ st.grouper }}">
+          <optgroup label="{{ st.grouper|group_l(lang) }}">
             {% for r in st.list %}
             <option value="{{ r.item_code }}" {% if r.item_code == code %}selected{% endif %}>{{ r.item }} ({{ r.unit }})</option>
             {% endfor %}
@@ -28,19 +28,19 @@
   {% if data.info %}
   <div class="grid-3" style="margin-top:26px">
     <div class="stat accent">
-      <div class="label">Harga median kebangsaan</div>
+      <div class="label">National median price</div>
       <div class="value">RM {{ (data.national[-1].median if data.national else 0)|rm(2) }}</div>
-      <div class="foot">{{ data.month|month_ms }} · {{ data.info.unit }}</div>
+      <div class="foot">{{ data.month|month_l(lang) }} · {{ data.info.unit }}</div>
     </div>
     <div class="stat">
-      <div class="label">Kategori</div>
-      <div class="value" style="font-size:1.15rem;font-family:inherit;font-weight:650;margin-top:12px">{{ data.info.item_group }}</div>
+      <div class="label">Category</div>
+      <div class="value" style="font-size:1.15rem;font-family:inherit;font-weight:650;margin-top:12px">{{ data.info.item_group|group_l(lang) }}</div>
       <div class="foot">{{ data.info.item_category }}</div>
     </div>
     <div class="stat">
-      <div class="label">Liputan</div>
-      <div class="value">{{ data.states|length }}<small> negeri</small></div>
-      <div class="foot">{{ data.month|month_ms }}</div>
+      <div class="label">Coverage</div>
+      <div class="value">{{ data.states|length }}<small> states</small></div>
+      <div class="foot">{{ data.month|month_l(lang) }}</div>
     </div>
   </div>
 
@@ -48,15 +48,14 @@
     <div class="card">
       <h3>{{ data.info.item }}</h3>
       <div class="chart sm"><canvas id="priceChart"></canvas></div>
-      <p class="tiny muted" style="margin-top:8px">Median harga kebangsaan seunit, sepanjang siri yang tersedia.</p>
+      <p class="tiny muted" style="margin-top:8px">National median price per unit across the available series.</p>
     </div>
     <div class="card">
-      <h3>Perbandingan negeri</h3>
+      <h3>State comparison</h3>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>Negeri</th><th class="num">Median</th><th class="num">Bil.</th></tr></thead>
+          <thead><tr><th>State</th><th class="num">Median</th><th class="num">Obs.</th></tr></thead>
           <tbody>
-            {% set top = data.states[-1].median if data.states else 1 %}
             {% for st in data.states|sort(attribute='median') %}
             <tr>
               <td>{{ st.state }}</td>
@@ -71,9 +70,9 @@
   </div>
 
   <div class="callout info" style="margin-top:22px">
-    <strong>Nota:</strong> PriceCatcher ialah data pengawasan harga, bukan ukuran inflasi rasmi.
-    Sesetengah barangan mungkin tiada di premis tertentu, dan harga boleh berbeza mengikut jenama
-    atau gred. Untuk inflasi, gunakan data CPI DOSM.
+    <strong>Note:</strong> PriceCatcher is price surveillance data, not an official inflation measure.
+    Some items may be missing from certain premises, and prices can differ by brand or grade.
+    For inflation, use DOSM's CPI.
   </div>
   {% endif %}
 </section>
@@ -83,17 +82,22 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
   const nat = {{ data.national|tojson }};
+  const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const label = (m) => {
+    const [y, mo] = m.split("-");
+    return `${names[Number(mo) - 1]} ${y.slice(2)}`;
+  };
   new Chart(document.getElementById("priceChart"), {
     type: "line",
     data: {
-      labels: nat.map((d) => d.month),
+      labels: nat.map((d) => label(d.month)),
       datasets: [{
         data: nat.map((d) => d.median),
         borderColor: "#2563EB",
-        backgroundColor: "rgba(11,107,79,.12)",
+        backgroundColor: "rgba(37,99,235,.12)",
         fill: true,
         tension: .3,
-        pointRadius: 3,
+        pointRadius: 0,
         borderWidth: 2,
       }],
     },

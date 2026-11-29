@@ -1,0 +1,256 @@
+{% extends "en/base.html" %}
+{% block title %}OPR, interest rates & household debt — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">BNM · Policy rate</div>
+  <h1>OPR and what it means for households</h1>
+  <p class="lead">
+    The OPR is Bank Negara's policy rate. It affects loan instalments, deposit rates and
+    financing costs — and therefore how much is left after the cost of living.
+  </p>
+
+  <div class="grid-4" style="margin-top:26px">
+    <div class="stat accent">
+      <div class="label">Current OPR</div>
+      <div class="value">{{ s.opr.rate|rm(2) }}<small>%</small></div>
+      <div class="foot">Decision {{ s.opr.date|date_l(lang) }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Corridor ceiling</div>
+      <div class="value">{{ s.opr.ceiling|rm(2) }}<small>%</small></div>
+      <div class="foot">Overnight lending rate</div>
+    </div>
+    <div class="stat">
+      <div class="label">Corridor floor</div>
+      <div class="value">{{ s.opr.floor|rm(2) }}<small>%</small></div>
+      <div class="foot">Overnight deposit rate</div>
+    </div>
+    <div class="stat">
+      <div class="label">Average lending rate</div>
+      <div class="value">{{ alr|rm(2) }}<small>%</small></div>
+      <div class="foot">Commercial banks · latest</div>
+    </div>
+  </div>
+
+  <div class="split" style="margin-top:34px">
+    <div class="card">
+      <h3>OPR versus inflation</h3>
+      <div class="chart"><canvas id="oprChart"></canvas></div>
+      <p class="tiny muted" style="margin-top:10px">
+        Each OPR change is a Monetary Policy Committee decision. Inflation is the year-on-year
+        change in the CPI.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Recent OPR changes</h3>
+      <ul class="list-clean">
+        {% for m in history.moves[-6:]|reverse %}
+        <li>
+          <span>{{ m.date|date_l(lang) }}<br><span class="tiny muted">{{ m.from|rm(2) }}% → {{ m.to|rm(2) }}%</span></span>
+          <span class="badge {{ 'red' if m.delta > 0 else '' }}">{{ '%+.2f'|format(m.delta) }} pp</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <hr class="hr">
+      <p class="small muted" style="margin:0">
+        A 0.25 pp rise adds about RM15 a month on a RM300,000 loan over 30 years.
+        A cut does the reverse.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Instalment simulator</h2>
+  <p class="lead">Change the loan amount, tenure and rate to see the monthly instalment and the effect of an OPR move.</p>
+
+  <div class="split" style="margin-top:20px">
+    <form class="card" id="loanForm">
+      <div class="form-grid">
+        <div class="field">
+          <label for="amount">Loan amount (RM)</label>
+          <input id="amount" type="number" min="10000" step="10000" value="300000">
+        </div>
+        <div class="field">
+          <label for="years">Tenure (years)</label>
+          <input id="years" type="number" min="5" max="40" step="1" value="30">
+        </div>
+        <div class="field">
+          <label for="rate">Annual interest rate (%)</label>
+          <input id="rate" type="number" min="0.5" max="20" step="0.05" value="{{ alr|round(2) }}">
+          <span class="hint">Default: average lending rate of commercial banks.</span>
+        </div>
+        <div class="field">
+          <label for="oprMove">OPR scenario</label>
+          <select id="oprMove">
+            <option value="-0.5">Cut 0.50 pp</option>
+            <option value="-0.25">Cut 0.25 pp</option>
+            <option value="0" selected>No change</option>
+            <option value="0.25">Rise 0.25 pp</option>
+            <option value="0.5">Rise 0.50 pp</option>
+          </select>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:18px">
+        Assumptions: variable-rate loan, fixed monthly payment, no other charges.
+        An OPR change is not always passed through fully to lending rates.
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.1em">Monthly instalment</div>
+      <div class="result-total" id="monthly" style="margin:8px 0 4px">RM 0.00</div>
+      <p class="small muted" id="summary"></p>
+
+      <hr class="hr">
+      <dl class="kv">
+        <dt>Total interest</dt><dd id="interest">-</dd>
+        <dt>Total payment</dt><dd id="totalPay">-</dd>
+        <dt>Instalment change</dt><dd id="delta">-</dd>
+        <dt>Extra interest</dt><dd id="deltaInterest">-</dd>
+      </dl>
+      <p class="tiny muted" style="margin-top:14px">
+        Standard instalment formula: A = P × r / (1 − (1+r)<sup>−n</sup>), where r is the monthly rate and n the number of months.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Where does household debt go?</h2>
+      <p class="muted" style="margin-top:-4px">{{ debt_date|month_l(lang) }} · total RM {{ (debt_total/1000000000000)|rm(2) }} trillion</p>
+      <div class="table-wrap card flush">
+        <table class="data">
+          <thead><tr><th>Type</th><th class="num">Balance (RM billion)</th><th class="num">Share</th><th style="width:140px"></th></tr></thead>
+          <tbody>
+            {% for d in debt %}
+            <tr>
+              <td>{{ d.label_en or d.label }}</td>
+              <td class="num">{{ (d.outstanding / 1000000000)|rm(1) }}</td>
+              <td class="num">{{ d.share|pct }}</td>
+              <td><div class="bar"><span style="width:{{ (d.share * 100)|round(1) }}%"></span></div></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="tiny muted" style="margin-top:10px">
+        Source: BNM, commercial bank loans to households by purpose.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Loans per capita by state</h3>
+      <ul class="list-clean">
+        {% for st in states[:8] %}
+        <li>
+          <span>{{ st.state }}</span>
+          <span class="num">RM {{ st.per_capita|rm(0) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="tiny muted" style="margin-top:10px">
+        Total loans (households and businesses) divided by population. Not a household-debt measure on its own.
+      </p>
+      <a class="small" href="/tentang">Methodology notes →</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const oprSeries = {{ history.series|tojson }};
+  const inflation = {{ inflation|tojson }};
+
+  const byMonth = new Map();
+  oprSeries.forEach((d) => byMonth.set(d.date.slice(0, 7), d.rate));
+  const months = [];
+  const start = new Date("2010-01-01");
+  const end = new Date(oprSeries[oprSeries.length - 1].date);
+  let cursor = new Date(start);
+  let last = null;
+  while (cursor <= end) {
+    const key = cursor.toISOString().slice(0, 7);
+    for (const d of oprSeries) if (d.date.slice(0, 7) === key) last = d.rate;
+    months.push({ key, rate: last });
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  const inflMap = new Map(inflation.map((d) => [d.date.slice(0, 7), d.inflation_yoy]));
+
+  new Chart(document.getElementById("oprChart"), {
+    type: "line",
+    data: {
+      labels: months.map((m) => m.key),
+      datasets: [
+        {
+          label: "OPR (%)",
+          data: months.map((m) => m.rate),
+          borderColor: "#2563EB",
+          backgroundColor: "rgba(37,99,235,.08)",
+          borderWidth: 2,
+          pointRadius: 0,
+          stepped: true,
+          yAxisID: "y",
+        },
+        {
+          label: "Inflation (%)",
+          data: months.map((m) => inflMap.get(m.key) ?? null),
+          borderColor: "#CA8A04",
+          borderWidth: 1.6,
+          pointRadius: 0,
+          spanGaps: true,
+          yAxisID: "y1",
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false } },
+        y: { position: "left", title: { display: true, text: "OPR %" }, grid: { color: "#F4F4F5" } },
+        y1: { position: "right", title: { display: true, text: "Inflation %" }, grid: { display: false } },
+      },
+    },
+  });
+
+  const fmt = (v) => "RM " + Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const amount = document.getElementById("amount");
+  const years = document.getElementById("years");
+  const rate = document.getElementById("rate");
+  const move = document.getElementById("oprMove");
+
+  function instalment(P, annual, n) {
+    const r = annual / 100 / 12;
+    if (r <= 0) return P / n;
+    return (P * r) / (1 - Math.pow(1 + r, -n));
+  }
+
+  function render() {
+    const P = Number(amount.value) || 0;
+    const n = (Number(years.value) || 1) * 12;
+    const base = Number(rate.value) || 0;
+    const scenario = base + Number(move.value);
+    const a = instalment(P, base, n);
+    const b = instalment(P, scenario, n);
+    const intBase = a * n - P;
+    const intScenario = b * n - P;
+
+    document.getElementById("monthly").textContent = fmt(b);
+    document.getElementById("summary").textContent =
+      `Rate ${scenario.toFixed(2)}% · ${n} months · loan ${fmt(P)}`;
+    document.getElementById("interest").textContent = fmt(intScenario);
+    document.getElementById("totalPay").textContent = fmt(intScenario + P);
+    document.getElementById("delta").textContent =
+      (b - a >= 0 ? "+" : "−") + fmt(Math.abs(b - a)).replace("RM ", "RM");
+    document.getElementById("deltaInterest").textContent =
+      (intScenario - intBase >= 0 ? "+" : "−") + fmt(Math.abs(intScenario - intBase)).replace("RM ", "RM");
+  }
+  [amount, years, rate, move].forEach((el) => el.addEventListener("input", render));
+  render();
+</script>
+{% endblock %}

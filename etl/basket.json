@@ -4,25 +4,252 @@
   "household": "Isi rumah 4 orang, sebulan",
   "note": "Kuantiti adalah anggaran penggunaan bulanan isi rumah 4 orang. Harga diambil daripada median PriceCatcher (KPDN) mengikut daerah.",
   "items": [
-    {"key": "ayam", "label": "Ayam bersih (standard)", "unit": "1 kg", "qty": 4, "group": "Protein", "codes": [1]},
-    {"key": "telur", "label": "Telur ayam gred B (30 biji)", "unit": "30 biji", "qty": 2, "group": "Protein", "codes": [1110]},
-    {"key": "ikan", "label": "Ikan selayang / sardin segar", "unit": "1 kg", "qty": 2, "group": "Protein", "codes": [2045]},
-    {"key": "sardin", "label": "Sardin dalam sos tomato (425 g)", "unit": "425 g", "qty": 2, "group": "Protein", "codes": [191, 193]},
-    {"key": "beras", "label": "Beras putih (10 kg)", "unit": "10 kg", "qty": 1, "group": "Karbohidrat", "codes": [904, 1445, 1582, 1583, 1822, 1823, 1824, 1825, 1826, 1832, 1833, 1902, 1903, 1951, 2004, 2066, 2068]},
-    {"key": "roti", "label": "Kicap manis (340 ml)", "unit": "340 ml", "qty": 1, "group": "Dapur", "codes": [1135]},
-    {"key": "mee", "label": "Mee kuning basah (450 g)", "unit": "450 g", "qty": 2, "group": "Karbohidrat", "codes": [1483]},
-    {"key": "minyak", "label": "Minyak masak paket (1 kg)", "unit": "1 kg", "qty": 2, "group": "Dapur", "codes": [918]},
-    {"key": "gula", "label": "Gula putih (1 kg)", "unit": "1 kg", "qty": 2, "group": "Dapur", "codes": [1589, 1590]},
-    {"key": "tepung", "label": "Tepung gandum (1 kg)", "unit": "1 kg", "qty": 1, "group": "Dapur", "codes": [917, 1593, 1827, 1870]},
-    {"key": "bawang_besar", "label": "Bawang besar (1 kg)", "unit": "1 kg", "qty": 1, "group": "Sayur", "codes": [129]},
-    {"key": "bawang_putih", "label": "Bawang putih (1 kg)", "unit": "1 kg", "qty": 0.5, "group": "Sayur", "codes": [1564]},
-    {"key": "bawang_kecil", "label": "Bawang kecil merah (1 kg)", "unit": "1 kg", "qty": 0.5, "group": "Sayur", "codes": [131]},
-    {"key": "kentang", "label": "Ubi kentang (1 kg)", "unit": "1 kg", "qty": 1, "group": "Sayur", "codes": [1131]},
-    {"key": "tomato", "label": "Tomato (1 kg)", "unit": "1 kg", "qty": 1, "group": "Sayur", "codes": [114]},
-    {"key": "kubis", "label": "Kubis bulat (1 kg)", "unit": "1 kg", "qty": 1, "group": "Sayur", "codes": [104, 1458]},
-    {"key": "sayur_hijau", "label": "Sayur hijau / sawi / kangkung (1 kg)", "unit": "1 kg", "qty": 2, "group": "Sayur", "codes": [1558, 1559]},
-    {"key": "cili", "label": "Cili merah (1 kg)", "unit": "1 kg", "qty": 0.25, "group": "Sayur", "codes": [94]},
-    {"key": "halia", "label": "Halia basah (1 kg)", "unit": "1 kg", "qty": 0.25, "group": "Sayur", "codes": [95]},
-    {"key": "susu", "label": "Susu segar (1 liter)", "unit": "1 liter", "qty": 2, "group": "Lain-lain", "codes": [224, 1959]}
-  ]
+    {
+      "key": "ayam",
+      "label": "Ayam bersih (standard)",
+      "unit": "1 kg",
+      "qty": 4,
+      "group": "Protein",
+      "codes": [
+        1
+      ],
+      "label_en": "Whole chicken (standard)"
+    },
+    {
+      "key": "telur",
+      "label": "Telur ayam gred B (30 biji)",
+      "unit": "30 biji",
+      "qty": 2,
+      "group": "Protein",
+      "codes": [
+        1110
+      ],
+      "label_en": "Grade B eggs (30 pcs)"
+    },
+    {
+      "key": "ikan",
+      "label": "Ikan selayang / sardin segar",
+      "unit": "1 kg",
+      "qty": 2,
+      "group": "Protein",
+      "codes": [
+        2045
+      ],
+      "label_en": "Fresh sardine / selayang fish"
+    },
+    {
+      "key": "sardin",
+      "label": "Sardin dalam sos tomato (425 g)",
+      "unit": "425 g",
+      "qty": 2,
+      "group": "Protein",
+      "codes": [
+        191,
+        193
+      ],
+      "label_en": "Sardines in tomato sauce (425 g)"
+    },
+    {
+      "key": "beras",
+      "label": "Beras putih (10 kg)",
+      "unit": "10 kg",
+      "qty": 1,
+      "group": "Karbohidrat",
+      "codes": [
+        904,
+        1445,
+        1582,
+        1583,
+        1822,
+        1823,
+        1824,
+        1825,
+        1826,
+        1832,
+        1833,
+        1902,
+        1903,
+        1951,
+        2004,
+        2066,
+        2068
+      ],
+      "label_en": "White rice (10 kg)"
+    },
+    {
+      "key": "roti",
+      "label": "Kicap manis (340 ml)",
+      "unit": "340 ml",
+      "qty": 1,
+      "group": "Dapur",
+      "codes": [
+        1135
+      ],
+      "label_en": "Sweet soy sauce (340 ml)"
+    },
+    {
+      "key": "mee",
+      "label": "Mee kuning basah (450 g)",
+      "unit": "450 g",
+      "qty": 2,
+      "group": "Karbohidrat",
+      "codes": [
+        1483
+      ],
+      "label_en": "Fresh yellow noodles (450 g)"
+    },
+    {
+      "key": "minyak",
+      "label": "Minyak masak paket (1 kg)",
+      "unit": "1 kg",
+      "qty": 2,
+      "group": "Dapur",
+      "codes": [
+        918
+      ],
+      "label_en": "Cooking oil sachet (1 kg)"
+    },
+    {
+      "key": "gula",
+      "label": "Gula putih (1 kg)",
+      "unit": "1 kg",
+      "qty": 2,
+      "group": "Dapur",
+      "codes": [
+        1589,
+        1590
+      ],
+      "label_en": "White sugar (1 kg)"
+    },
+    {
+      "key": "tepung",
+      "label": "Tepung gandum (1 kg)",
+      "unit": "1 kg",
+      "qty": 1,
+      "group": "Dapur",
+      "codes": [
+        917,
+        1593,
+        1827,
+        1870
+      ],
+      "label_en": "Wheat flour (1 kg)"
+    },
+    {
+      "key": "bawang_besar",
+      "label": "Bawang besar (1 kg)",
+      "unit": "1 kg",
+      "qty": 1,
+      "group": "Sayur",
+      "codes": [
+        129
+      ],
+      "label_en": "Large onion (1 kg)"
+    },
+    {
+      "key": "bawang_putih",
+      "label": "Bawang putih (1 kg)",
+      "unit": "1 kg",
+      "qty": 0.5,
+      "group": "Sayur",
+      "codes": [
+        1564
+      ],
+      "label_en": "Garlic (1 kg)"
+    },
+    {
+      "key": "bawang_kecil",
+      "label": "Bawang kecil merah (1 kg)",
+      "unit": "1 kg",
+      "qty": 0.5,
+      "group": "Sayur",
+      "codes": [
+        131
+      ],
+      "label_en": "Shallots (1 kg)"
+    },
+    {
+      "key": "kentang",
+      "label": "Ubi kentang (1 kg)",
+      "unit": "1 kg",
+      "qty": 1,
+      "group": "Sayur",
+      "codes": [
+        1131
+      ],
+      "label_en": "Potatoes (1 kg)"
+    },
+    {
+      "key": "tomato",
+      "label": "Tomato (1 kg)",
+      "unit": "1 kg",
+      "qty": 1,
+      "group": "Sayur",
+      "codes": [
+        114
+      ],
+      "label_en": "Tomatoes (1 kg)"
+    },
+    {
+      "key": "kubis",
+      "label": "Kubis bulat (1 kg)",
+      "unit": "1 kg",
+      "qty": 1,
+      "group": "Sayur",
+      "codes": [
+        104,
+        1458
+      ],
+      "label_en": "Cabbage (1 kg)"
+    },
+    {
+      "key": "sayur_hijau",
+      "label": "Sayur hijau / sawi / kangkung (1 kg)",
+      "unit": "1 kg",
+      "qty": 2,
+      "group": "Sayur",
+      "codes": [
+        1558,
+        1559
+      ],
+      "label_en": "Leafy greens / mustard / water spinach (1 kg)"
+    },
+    {
+      "key": "cili",
+      "label": "Cili merah (1 kg)",
+      "unit": "1 kg",
+      "qty": 0.25,
+      "group": "Sayur",
+      "codes": [
+        94
+      ],
+      "label_en": "Red chillies (1 kg)"
+    },
+    {
+      "key": "halia",
+      "label": "Halia basah (1 kg)",
+      "unit": "1 kg",
+      "qty": 0.25,
+      "group": "Sayur",
+      "codes": [
+        95
+      ],
+      "label_en": "Fresh ginger (1 kg)"
+    },
+    {
+      "key": "susu",
+      "label": "Susu segar (1 liter)",
+      "unit": "1 liter",
+      "qty": 2,
+      "group": "Lain-lain",
+      "codes": [
+        224,
+        1959
+      ],
+      "label_en": "Fresh milk (1 litre)"
+    }
+  ],
+  "name_en": "Basic Cost-of-Living Basket",
+  "household_en": "Household of 4, per month",
+  "note_en": "Quantities are estimated monthly use for a four-person household. Prices are medians from PriceCatcher (KPDN) by district."
 }

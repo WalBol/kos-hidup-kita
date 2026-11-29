@@ -1,0 +1,280 @@
+{% extends "en/base.html" %}
+{% block title %}Map & district comparison — Kos Hidup Kita{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Map</div>
+  <h1>Basic basket cost by district</h1>
+  <p class="lead">Click any district to see its price breakdown. Use the selectors below to compare two districts on the map and in a chart.</p>
+
+  <div class="map-shell" style="margin-top:24px">
+    <div id="map" style="height:560px"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px">
+    <div class="map-legend" id="map-legend"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="map-chip"><i class="legend-dot" style="background:#2563EB"></i> District A</span>
+      <span class="map-chip"><i class="legend-dot" style="background:#CA8A04"></i> District B</span>
+      <button class="btn ghost small" id="focusAB" type="button">Focus A &amp; B</button>
+    </div>
+  </div>
+</section>
+
+{% if comparison %}
+<section class="section wrap">
+  <div class="eyebrow">Comparison</div>
+  <h2 style="margin-bottom:6px">District A versus District B</h2>
+  <p class="muted" style="margin-top:0">Basket cost, income and household burden for {{ comparison.a.month|month_l(lang) }}.</p>
+
+  <form method="get" action="/peta" class="card" style="margin-top:18px">
+    <div class="form-grid">
+      <div class="field">
+        <label for="a">District A</label>
+        <select id="a" name="a">
+          {% for st in options|groupby('state') %}
+            <optgroup label="{{ st.grouper }}">
+              {% for o in st.list %}
+              <option value="{{ o.state }}|{{ o.district }}" {% if o.state ~ '|' ~ o.district == a_value %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="b">District B</label>
+        <select id="b" name="b">
+          {% for st in options|groupby('state') %}
+            <optgroup label="{{ st.grouper }}">
+              {% for o in st.list %}
+              <option value="{{ o.state }}|{{ o.district }}" {% if o.state ~ '|' ~ o.district == b_value %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <button class="btn" type="submit" style="margin-top:16px">Compare districts</button>
+  </form>
+
+  <div class="compare-grid" style="margin-top:20px">
+    <div class="compare-card a">
+      <span class="badge">District A</span>
+      <h4 style="margin-top:10px">{{ comparison.a.district }}</h4>
+      <div class="tiny muted">{{ comparison.a.state }}</div>
+      <div class="big">RM {{ comparison.a.cost|rm(2) }}</div>
+      <div class="small muted">Burden {{ comparison.a.share_income|pct }} of RM {{ comparison.a.income_median|rm(0) }}</div>
+    </div>
+
+    <div class="compare-mid">
+      <div class="delta {{ 'up' if comparison.delta.cost > 0 else 'down' }}">
+        {{ '%+.2f'|format(comparison.delta.cost) }}<br><span class="tiny muted">cost difference</span>
+      </div>
+      <div class="delta {{ 'up' if comparison.delta.cost > 0 else 'down' }}">
+        {{ '%+.1f'|format(comparison.delta.cost_pct * 100) }}%
+      </div>
+      <div class="delta {{ 'up' if comparison.delta.share > 0 else 'down' }}">
+        {{ '%+.1f'|format(comparison.delta.share * 100) }} pp
+      </div>
+    </div>
+
+    <div class="compare-card b">
+      <span class="badge warn">District B</span>
+      <h4 style="margin-top:10px">{{ comparison.b.district }}</h4>
+      <div class="tiny muted">{{ comparison.b.state }}</div>
+      <div class="big">RM {{ comparison.b.cost|rm(2) }}</div>
+      <div class="small muted">Burden {{ comparison.b.share_income|pct }} of RM {{ comparison.b.income_median|rm(0) }}</div>
+    </div>
+  </div>
+
+  <div class="split" style="margin-top:24px">
+    <div class="card flush table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Indicator</th><th class="num">District A</th><th class="num">District B</th><th class="num">Difference</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Basic basket</td>
+            <td class="num">RM {{ comparison.a.cost|rm(2) }}</td>
+            <td class="num">RM {{ comparison.b.cost|rm(2) }}</td>
+            <td class="num">{{ '%+.2f'|format(comparison.delta.cost) }}</td>
+          </tr>
+          <tr>
+            <td>Median income</td>
+            <td class="num">RM {{ comparison.a.income_median|rm(0) }}</td>
+            <td class="num">RM {{ comparison.b.income_median|rm(0) }}</td>
+            <td class="num">{{ 'RM {:+,.0f}'.format(comparison.delta.income) }}</td>
+          </tr>
+          <tr>
+            <td>Basket burden</td>
+            <td class="num">{{ comparison.a.share_income|pct }}</td>
+            <td class="num">{{ comparison.b.share_income|pct }}</td>
+            <td class="num">{{ '%+.1f'|format(comparison.delta.share * 100) }} pp</td>
+          </tr>
+          <tr>
+            <td>Absolute poverty</td>
+            <td class="num">{{ comparison.a.poverty_absolute|rm(1) }}%</td>
+            <td class="num">{{ comparison.b.poverty_absolute|rm(1) }}%</td>
+            <td class="num">{{ '%+.1f'|format(comparison.delta.poverty) }} pp</td>
+          </tr>
+          <tr>
+            <td>Price coverage</td>
+            <td class="num">{{ comparison.a.coverage|pct(0) }}</td>
+            <td class="num">{{ comparison.b.coverage|pct(0) }}</td>
+            <td class="num">{{ '%+.0f'|format(comparison.delta.coverage * 100) }} pp</td>
+          </tr>
+          <tr>
+            <td>Population</td>
+            <td class="num">{{ (comparison.a.population * 1000)|rm(0) }}</td>
+            <td class="num">{{ (comparison.b.population * 1000)|rm(0) }}</td>
+            <td class="num">{{ '{:+,.0f}'.format((comparison.b.population - comparison.a.population) * 1000) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>36-month trend</h3>
+      <div class="chart sm"><canvas id="compareChart"></canvas></div>
+      <div class="small muted" style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap">
+        <span><i class="legend-dot" style="background:#2563EB"></i> {{ comparison.a.district }}</span>
+        <span><i class="legend-dot" style="background:#CA8A04"></i> {{ comparison.b.district }}</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <a class="btn ghost small" href="/kawasan/{{ comparison.a.state|urlencode }}/{{ comparison.a.district|urlencode }}">View District A</a>
+        <a class="btn ghost small" href="/kawasan/{{ comparison.b.state|urlencode }}/{{ comparison.b.district|urlencode }}">View District B</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section wrap" style="padding-top:34px">
+  <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end">
+    <div>
+      <h2 style="margin-bottom:4px">All districts</h2>
+      <p class="muted small" style="margin:0">{{ rows|length }} districts · monthly basic basket</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input class="searchbox" id="q" type="search" placeholder="Search districts…" aria-label="Search districts">
+      <select id="stateFilter" style="min-width:180px" aria-label="Filter by state">
+        <option value="">All states</option>
+        {% for st in states %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap card flush" style="margin-top:18px">
+    <table class="data" id="districtTable">
+      <thead>
+        <tr>
+          <th>District</th><th>State</th>
+          <th class="num">Basic basket</th>
+          <th class="num">Median income</th>
+          <th class="num">Basket burden</th>
+          <th class="num">Price coverage</th>
+          <th class="num">Poverty</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set share = r.cost / r.income_median %}
+        <tr data-state="{{ r.state }}" data-name="{{ r.district|lower }}">
+          <td><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}"><strong>{{ r.district }}</strong></a></td>
+          <td class="muted">{{ r.state }}</td>
+          <td class="num">RM {{ r.cost|rm(2) }}</td>
+          <td class="num">RM {{ r.income_median|rm(0) }}{% if r.income_source == 'negeri' %}<sup title="State estimate">*</sup>{% endif %}</td>
+          <td class="num"><span class="badge {{ 'red' if share > 0.08 else ('warn' if share > 0.06 else '') }}">{{ share|pct }}</span></td>
+          <td class="num muted">{{ r.coverage|pct(0) }}</td>
+          <td class="num muted">{{ r.poverty_absolute|rm(1) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="tiny muted" style="margin-top:10px">* State median income is used where district data is unavailable. Price coverage shows the share of the basket priced at district level.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="/static/js/map.js"></script>
+<script>
+  const mapCtlPromise = initDistrictMap("map", {
+    legendId: "map-legend",
+    selected: { a: {{ a_value|tojson }}, b: {{ b_value|tojson }} },
+  });
+  document.getElementById("focusAB").addEventListener("click", async () => {
+    const ctl = await mapCtlPromise;
+    if (ctl) ctl.focusSelection();
+  });
+
+  const q = document.getElementById("q");
+  const sf = document.getElementById("stateFilter");
+  const rows = Array.from(document.querySelectorAll("#districtTable tbody tr"));
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    const st = sf.value;
+    rows.forEach((tr) => {
+      const okName = !term || tr.dataset.name.includes(term);
+      const okState = !st || tr.dataset.state === st;
+      tr.style.display = okName && okState ? "" : "none";
+    });
+  }
+  q.addEventListener("input", apply);
+  sf.addEventListener("change", apply);
+
+  {% if comparison %}
+  const series = {{ comparison.series|tojson }};
+  const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const fmtMonth = (m) => {
+    const [y, mo] = m.split("-");
+    return `${names[Number(mo) - 1]} ${y.slice(2)}`;
+  };
+  new Chart(document.getElementById("compareChart"), {
+    type: "line",
+    data: {
+      labels: series.months.map(fmtMonth),
+      datasets: [
+        {
+          label: {{ comparison.a.district|tojson }},
+          data: series.a,
+          borderColor: "#2563EB",
+          backgroundColor: "rgba(37,99,235,.10)",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: .25,
+          spanGaps: true,
+        },
+        {
+          label: {{ comparison.b.district|tojson }},
+          data: series.b,
+          borderColor: "#CA8A04",
+          backgroundColor: "rgba(202,138,4,.10)",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: .25,
+          spanGaps: true,
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: RM${Number(c.raw).toFixed(2)}` } },
+      },
+      scales: {
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+      },
+    },
+  });
+  {% endif %}
+</script>
+{% endblock %}

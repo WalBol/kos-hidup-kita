@@ -285,6 +285,7 @@ def build_basket(conn: sqlite3.Connection, months: list[str]) -> None:
                         "district": district,
                         "item_key": item["key"],
                         "label": item["label"],
+                        "label_en": item.get("label_en", item["label"]),
                         "unit": item["unit"],
                         "group": item["group"],
                         "qty": qty,

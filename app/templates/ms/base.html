@@ -30,11 +30,16 @@
         <small>Data terbuka untuk rakyat</small>
       </span>
     </a>
-    <nav class="nav" aria-label="Navigasi utama">
-      {% for href, label in nav %}
-        <a href="{{ href }}" class="{% if active == href or (href != '/' and active.startswith(href)) %}is-active{% endif %}">{{ label }}</a>
-      {% endfor %}
-    </nav>
+    <div class="header-right">
+      <nav class="nav" aria-label="Navigasi utama">
+        {% for href, label in nav %}
+          <a href="{{ href }}" class="{% if active == href or (href != '/' and active.startswith(href)) %}is-active{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <a class="lang-toggle" href="/lang/{{ other_lang }}?next={{ next_url|urlencode }}" lang="{{ other_lang }}" aria-label="{{ other_label }}">
+        <span class="globe" aria-hidden="true">◎</span>{{ other_short }}
+      </a>
+    </div>
   </div>
 </header>
 

@@ -1,0 +1,199 @@
+{% extends "en/base.html" %}
+{% block title %}Kos Hidup Kita — cost of living by district{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<section class="hero wrap">
+  <div class="hero-grid">
+    <div>
+      <div class="eyebrow">Open data · BNM · DOSM · KPDN</div>
+      <h1>What does it really cost to live in your area?</h1>
+      <p class="lead">
+        We combine everyday prices, household income and interest rates to show the real
+        cost of living — district by district, month by month.
+      </p>
+      <form class="jump" onsubmit="event.preventDefault(); const v=this.district.value; if(v){const p=v.split('|'); location.href='/kawasan/'+encodeURIComponent(p[0])+'/'+encodeURIComponent(p[1]);}">
+        <select name="district" aria-label="Choose a district" style="min-width:260px">
+          <option value="">Choose your district…</option>
+          {% for st in states %}
+            <optgroup label="{{ st }}">
+              {% for o in options if o.state == st %}
+                <option value="{{ o.state }}|{{ o.district }}">{{ o.district }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+        <button class="btn" type="submit">Check my area</button>
+        <a class="btn ghost" href="/kalkulator">Plan my budget</a>
+      </form>
+      <div class="hero-note">
+        {{ total_districts }} districts · {{ basket['items']|length }} items in the basic basket ·
+        updated {{ s.basket_month|month_l(lang) }}
+      </div>
+    </div>
+
+    <aside class="hero-card">
+      <div class="tiny" style="letter-spacing:.12em;text-transform:uppercase">Basic basket · {{ s.basket_month|month_l(lang) }}</div>
+      <div class="big">RM {{ s.basket|rm(2) }}</div>
+      <p>
+        Median monthly cost of {{ basket['items']|length }} basic items for a four-person
+        household, based on prices in {{ total_districts }} districts.
+      </p>
+      <hr style="border-color:rgba(255,255,255,.18)">
+      <div class="kv" style="font-size:.84rem">
+        <dt style="color:rgba(255,255,255,.7)">OPR</dt>
+        <dd style="color:#fff">{{ s.opr.rate|rm(2) }}%</dd>
+        <dt style="color:rgba(255,255,255,.7)">Inflation (YoY)</dt>
+        <dd style="color:#fff">{{ s.cpi.inflation_yoy|rm(1) }}%</dd>
+        <dt style="color:rgba(255,255,255,.7)">Median income</dt>
+        <dd style="color:#fff">RM {{ s.income|rm(0) }}</dd>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="wrap" style="margin-top:34px">
+  <div class="grid-4">
+    <div class="stat">
+      <div class="label">Current OPR</div>
+      <div class="value">{{ s.opr.rate|rm(2) }}<small>%</small></div>
+      <div class="foot">Decision {{ s.opr.date|date_l(lang) }}{% if s.opr_prev and s.opr_prev.rate != s.opr.rate %} · previously {{ s.opr_prev.rate|rm(2) }}%{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Headline inflation</div>
+      <div class="value">{{ s.cpi.inflation_yoy|rm(1) }}<small>%</small></div>
+      <div class="foot">Year on year · {{ s.cpi.date|month_l(lang) }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Unemployment</div>
+      <div class="value">{{ s.lfs.u_rate|rm(1) }}<small>%</small></div>
+      <div class="foot">Unemployment rate · {{ s.lfs.date|month_l(lang) }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Household debt</div>
+      <div class="value">RM {{ (s.debt.total/1000000000000)|rm(2) }}<small> trillion</small></div>
+      <div class="foot">Bank loans to households · {{ s.debt.date|month_l(lang) }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Basic basket cost map</h2>
+      <p class="muted" style="margin-top:-4px">Darker colour means a more expensive basic basket in that district.</p>
+      <div class="map-shell">
+        <div id="map"></div>
+      </div>
+      <div class="map-legend" id="map-legend"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Five most expensive</h3>
+      <ul class="list-clean">
+        {% for r in priciest %}
+        <li>
+          <span><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}">{{ r.district }}</a><br><span class="tiny muted">{{ r.state }}</span></span>
+          <span class="num">RM {{ r.cost|rm(2) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <hr class="hr">
+      <h3 style="margin-bottom:12px">Five cheapest</h3>
+      <ul class="list-clean">
+        {% for r in cheapest %}
+        <li>
+          <span><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}">{{ r.district }}</a><br><span class="tiny muted">{{ r.state }}</span></span>
+          <span class="num">RM {{ r.cost|rm(2) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <a class="btn ghost" style="width:100%;margin-top:16px" href="/peta">View all districts</a>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Highest burden, not highest price</h2>
+      <p class="lead">
+        An expensive basket is not always the heaviest burden. What matters is how much of
+        household income is spent on basic food.
+      </p>
+      <div class="table-wrap card flush" style="margin-top:18px">
+        <table class="data">
+          <thead><tr><th>District</th><th class="num">Basket</th><th class="num">Median income</th><th class="num">Burden</th><th style="width:120px"></th></tr></thead>
+          <tbody>
+          {% for r in burden %}
+            {% set share = r.cost / r.income_median %}
+            <tr>
+              <td><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}">{{ r.district }}</a><br><span class="tiny muted">{{ r.state }}</span></td>
+              <td class="num">RM {{ r.cost|rm(2) }}</td>
+              <td class="num">RM {{ r.income_median|rm(0) }}</td>
+              <td class="num"><span class="badge {{ 'red' if share > 0.08 else ('warn' if share > 0.06 else '') }}">{{ share|pct }}</span></td>
+              <td><div class="bar"><span style="width: {{ [share / 0.10 * 100, 100]|min }}%"></span></div></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>What's in the basket?</h3>
+      <p class="small muted">Estimated monthly quantities for a four-person household.</p>
+      <ul class="list-clean">
+        {% for it in basket['items'] %}
+        <li><span>{{ it.label_en or it.label }}</span><span class="tiny muted">{{ it.qty }} × {{ it.unit }}</span></li>
+        {% endfor %}
+      </ul>
+      <a class="small" href="/tentang">Read the methodology →</a>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Three data layers, one picture</h2>
+  <div class="grid-3" style="margin-top:18px">
+    <div class="card">
+      <div class="badge">DOSM · KPDN</div>
+      <h3 style="margin-top:12px">Real prices</h3>
+      <p class="small muted">PriceCatcher records over 1.7 million prices a month across almost 4,000 premises. We take district medians for {{ basket['items']|length }} basic items.</p>
+    </div>
+    <div class="card">
+      <div class="badge">DOSM</div>
+      <h3 style="margin-top:12px">Income & poverty</h3>
+      <p class="small muted">Median household income, poverty rates and population for each district from HIES and DOSM population estimates.</p>
+    </div>
+    <div class="card">
+      <div class="badge">BNM</div>
+      <h3 style="margin-top:12px">Rates & debt</h3>
+      <p class="small muted">OPR, lending rates and household debt composition — to estimate instalments and financial pressure.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px;display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap">
+    <div>
+      <div class="eyebrow" style="margin-bottom:6px">Projection</div>
+      <h3 style="margin-bottom:4px">What will this basket cost in 2031?</h3>
+      <p class="small muted" style="margin:0">36-month trend model, 80% confidence band and a 12-month backtest to judge accuracy.</p>
+    </div>
+    <a class="btn" href="/unjuran">View the 5-year projection</a>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="callout info">
+    <strong>Note:</strong> this basket measures basic goods, not the full cost of living.
+    It excludes rent, utilities, transport, education and healthcare.
+    Use the <a href="/kalkulator">calculator</a> for a full budget and <a href="/tentang">read the data limitations</a>.
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/map.js"></script>
+<script>initDistrictMap("map", { legendId: "map-legend", scrollWheelZoom: false, zoomControl: false });</script>
+{% endblock %}

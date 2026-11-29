@@ -6,11 +6,11 @@ import math
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import pdf, queries, report
+from . import i18n, pdf, queries, report
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Kos Hidup Kita")
@@ -67,6 +67,10 @@ templates.env.filters["rm"] = rm
 templates.env.filters["pct"] = pct
 templates.env.filters["date_ms"] = date_ms
 templates.env.filters["month_ms"] = month_ms
+templates.env.filters["month_l"] = lambda value, lang="en": i18n.month_label(value, lang)
+templates.env.filters["date_l"] = lambda value, lang="en": i18n.date_label(value, lang)
+templates.env.filters["source_l"] = lambda value, lang="en": i18n.source_label(value, lang)
+templates.env.filters["group_l"] = lambda value, lang="en": i18n.group_label(value, lang)
 
 
 def clean(obj):
@@ -84,21 +88,40 @@ def json_response(data):
     return JSONResponse(clean(data))
 
 
-NAV = [
-    ("/", "Utama"),
-    ("/peta", "Peta"),
-    ("/kalkulator", "Kalkulator"),
-    ("/unjuran", "Unjuran"),
-    ("/opr", "OPR & Hutang"),
-    ("/harga", "Harga Barangan"),
-    ("/tentang", "Tentang"),
-]
-
-
 def render(request: Request, name: str, **extra):
-    context = {"request": request, "nav": NAV, "active": request.url.path}
+    lang = i18n.get_lang(request)
+    other = "ms" if lang == "en" else "en"
+    path = request.url.path
+    query = request.url.query
+    next_url = path + (f"?{query}" if query else "")
+    context = {
+        "request": request,
+        "nav": i18n.NAV[lang],
+        "active": path,
+        "lang": lang,
+        "other_lang": other,
+        "other_label": i18n.LABELS[other],
+        "lang_short": i18n.SHORT[lang],
+        "other_short": i18n.SHORT[other],
+        "next_url": next_url,
+    }
     context.update(extra)
-    return templates.TemplateResponse(request, name, context)
+    return templates.TemplateResponse(request, f"{lang}/{name}", context)
+
+
+@app.get("/lang/{code}")
+def set_language(code: str, request: Request, next: str | None = None):
+    chosen = i18n.normalise(code)
+    target = i18n.safe_next(next)
+    response = RedirectResponse(target, status_code=303)
+    response.set_cookie(
+        i18n.COOKIE_NAME,
+        chosen,
+        max_age=i18n.COOKIE_MAX_AGE,
+        samesite="lax",
+        httponly=False,
+    )
+    return response
 
 
 # ------------------------------- pages --------------------------------
@@ -158,11 +181,13 @@ def map_page(request: Request, a: str | None = None, b: str | None = None):
 def district_page(request: Request, state: str, district: str):
     data = queries.district(state, district)
     if data is None:
-        return render(
-            request,
-            "not_found.html",
-            message=f"Kawasan {district}, {state} tidak ditemui.",
+        lang = i18n.get_lang(request)
+        message = (
+            f"{district}, {state} was not found."
+            if lang == "en"
+            else f"Kawasan {district}, {state} tidak ditemui."
         )
+        return render(request, "not_found.html", message=message)
     return render(request, "kawasan.html", **data)
 
 
@@ -258,16 +283,17 @@ def _slug(text: str) -> str:
     )
 
 
-def _report_pdf(state: str, district: str) -> tuple[Path, str]:
+def _report_pdf(state: str, district: str, lang: str = "en") -> tuple[Path, str]:
     data = queries.district(state, district)
     if data is None:
-        raise HTTPException(status_code=404, detail="Kawasan tidak ditemui")
+        raise HTTPException(status_code=404, detail="District not found / Kawasan tidak ditemui")
     proj = queries.projection(state, district)
-    name = f"kos-hidup-{_slug(district)}-{data['profile']['month']}.pdf"
+    prefix = "cost-of-living" if lang == "en" else "kos-hidup"
+    name = f"{prefix}-{_slug(district)}-{data['profile']['month']}.pdf"
 
     def builder() -> str:
         return report.district_report_html(
-            data["profile"], data["lines"], data["trend"], proj
+            data["profile"], data["lines"], data["trend"], proj, lang=lang
         )
 
     try:
@@ -275,23 +301,23 @@ def _report_pdf(state: str, district: str) -> tuple[Path, str]:
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=503,
-            detail=f"PDF tidak dapat dijana: {exc}",
+            detail=f"PDF could not be generated: {exc}",
         ) from exc
     return path, name
 
 
 @app.get("/kawasan/{state}/{district}/pdf")
-def district_pdf(state: str, district: str):
-    path, name = _report_pdf(state, district)
+def district_pdf(request: Request, state: str, district: str):
+    path, name = _report_pdf(state, district, i18n.get_lang(request))
     return FileResponse(path, media_type="application/pdf", filename=name)
 
 
 @app.get("/unjuran/pdf")
-def projection_pdf(area: str | None = None):
+def projection_pdf(request: Request, area: str | None = None):
     state, district = ("Selangor", "Petaling")
     if area and "|" in area:
         state, district = area.split("|", 1)
-    path, name = _report_pdf(state, district)
+    path, name = _report_pdf(state, district, i18n.get_lang(request))
     return FileResponse(path, media_type="application/pdf", filename=name)
 
 

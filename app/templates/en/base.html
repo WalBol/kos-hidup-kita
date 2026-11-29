@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kos Hidup Kita{% endblock %}</title>
+  <meta name="description" content="Map and five-year projection of the cost of living by district in Malaysia, built from open BNM, DOSM and KPDN data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="phase-banner">
+  <div class="wrap phase-inner">
+    <span class="tag">Beta</span>
+    <span>Open-data project page. Findings and projections are estimates, not an official government website.</span>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">KHK</span>
+      <span class="brand-text">
+        <strong>Kos Hidup Kita</strong>
+        <small>Open data for the rakyat</small>
+      </span>
+    </a>
+    <div class="header-right">
+      <nav class="nav" aria-label="Main navigation">
+        {% for href, label in nav %}
+          <a href="{{ href }}" class="{% if active == href or (href != '/' and active.startswith(href)) %}is-active{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <a class="lang-toggle" href="/lang/{{ other_lang }}?next={{ next_url|urlencode }}" lang="{{ other_lang }}" aria-label="{{ other_label }}">
+        <span class="globe" aria-hidden="true">◎</span>{{ other_short }}
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="footer-brand">Kos Hidup Kita</div>
+      <p>An open-data project for understanding the cost of living and price projections by district. Not an official government website.</p>
+    </div>
+    <div>
+      <div class="footer-title">Data sources</div>
+      <ul>
+        <li><a href="https://data.bnm.gov.my" target="_blank" rel="noopener">Bank Negara Malaysia</a></li>
+        <li><a href="https://open.dosm.gov.my" target="_blank" rel="noopener">OpenDOSM (DOSM)</a></li>
+        <li><a href="https://data.gov.my/data-catalogue/pricecatcher" target="_blank" rel="noopener">PriceCatcher (KPDN)</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-title">Design &amp; licence</div>
+      <p>Follows the <a href="https://design.digital.gov.my" target="_blank" rel="noopener">Malaysia Government Design System (MYDS)</a>.
+      DOSM &amp; KPDN data: CC BY 4.0. Code: MIT.</p>
+    </div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
