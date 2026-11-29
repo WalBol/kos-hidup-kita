@@ -128,6 +128,42 @@ warna MYDS. Komponen menggunakan corak MYDS (phase banner, callout, tag, table, 
 - Laporan PDF mengikut bahasa semasa antara muka.
 - Label bakul mempunyai `label` (BM) dan `label_en` dalam `etl/basket.json`.
 
+## Hos
+
+### Docker (disyorkan untuk pelayan)
+
+Imej mengandungi Chromium untuk penjanaan PDF, dan pangkalan data SQLite termampat
+(`data/kos_hidup.db.gz`, ~26 MB) dinyahmampat semasa build.
+
+```powershell
+docker build -t kos-hidup-kita .
+docker run --rm -p 8010:8000 kos-hidup-kita
+```
+
+Atau:
+
+```powershell
+docker compose up --build
+```
+
+### Render (percuma)
+
+Repo mengandungi `render.yaml` (Docker, health check `/health`, region Singapore).
+
+1. Push repo ke GitHub.
+2. Render → **New → Blueprint** → pilih repo ini.
+3. Render membaca `render.yaml` dan membina imej. PORT ditetapkan automatik.
+4. URL awam diberikan selepas health check lulus.
+
+Nota pelan percuma: perkhidmatan tidur selepas tiada trafik, dan 512 MB RAM. PDF
+dijana satu demi satu (ada lock) untuk mengekalkan memori.
+
+### Platform lain
+
+Mana-mana hos yang menyokong Docker boleh guna `Dockerfile` yang sama (Fly.io,
+Railway, Koyeb, VPS). Tetapkan `CHROME_PATH=/usr/bin/chromium` jika Chromium berada
+di laluan lain, dan pastikan `PORT` disalurkan oleh platform.
+
 ## PDF
 
 Laporan PDF dijana dengan Chrome/Edge tanpa kepala. Jika Chrome tidak dijumpai pada

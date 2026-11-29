@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import threading
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -16,6 +19,35 @@ ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Kos Hidup Kita")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
+
+_pdf_guard_lock = threading.Lock()
+_pdf_last_request: dict[str, float] = {}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
+def _pdf_guard(request: Request) -> None:
+    """Light per-IP throttle so a public deployment cannot spawn Chrome in a loop."""
+    cooldown = float(os.environ.get("PDF_COOLDOWN_SECONDS", "3"))
+    if cooldown <= 0:
+        return
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    with _pdf_guard_lock:
+        last = _pdf_last_request.get(ip, 0.0)
+        if now - last < cooldown:
+            raise HTTPException(
+                status_code=429,
+                detail="Please wait a few seconds before generating another PDF.",
+            )
+        _pdf_last_request[ip] = now
 
 
 # ----------------------------- formatting -----------------------------
@@ -308,12 +340,14 @@ def _report_pdf(state: str, district: str, lang: str = "en") -> tuple[Path, str]
 
 @app.get("/kawasan/{state}/{district}/pdf")
 def district_pdf(request: Request, state: str, district: str):
+    _pdf_guard(request)
     path, name = _report_pdf(state, district, i18n.get_lang(request))
     return FileResponse(path, media_type="application/pdf", filename=name)
 
 
 @app.get("/unjuran/pdf")
 def projection_pdf(request: Request, area: str | None = None):
+    _pdf_guard(request)
     state, district = ("Selangor", "Petaling")
     if area and "|" in area:
         state, district = area.split("|", 1)

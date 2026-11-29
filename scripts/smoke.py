@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -66,7 +67,13 @@ def main() -> int:
     targets += [(p, "ms") for p in ["/", "/peta", "/kawasan/Selangor/Petaling", "/unjuran", "/tentang"]]
     targets += [("/kawasan/Selangor/Petaling/pdf", "ms")]
 
+    last_pdf = 0.0
     for path, lang in targets:
+        if path.endswith("/pdf") or "/pdf?" in path:
+            wait = 4 - (time.time() - last_pdf)
+            if wait > 0:
+                time.sleep(wait)
+            last_pdf = time.time()
         ok, note = check(path, lang)
         label = f"{path}{'  [ms]' if lang else ''}"
         print(f"{'PASS' if ok else 'FAIL'}  {label:66s} {note}")

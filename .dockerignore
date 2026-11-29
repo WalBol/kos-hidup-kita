@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+data/raw
+data/exports
+data/*.db
+data/*.log
+shots
+docs
+README.md
+LICENSE
+run.ps1
+docker-compose.yml
+render.yaml

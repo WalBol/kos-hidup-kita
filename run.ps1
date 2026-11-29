@@ -7,6 +7,10 @@ if (-not (Test-Path ".venv")) {
   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 }
 if (-not (Test-Path "data\kos_hidup.db")) {
-  .\.venv\Scripts\python.exe -m etl.build
+  if (Test-Path "data\kos_hidup.db.gz") {
+    .\.venv\Scripts\python.exe scripts\prepare_db.py
+  } else {
+    .\.venv\Scripts\python.exe -m etl.build
+  }
 }
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port $Port

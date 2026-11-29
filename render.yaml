@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: kos-hidup-kita
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CHROME_PATH
+        value: /usr/bin/chromium
+      - key: PYTHONUNBUFFERED
+        value: "1"
