@@ -48,7 +48,7 @@
     <div class="card">
       <h3>{{ data.info.item }}</h3>
       <div class="chart sm"><canvas id="priceChart"></canvas></div>
-      <p class="tiny muted" style="margin-top:8px">Median harga kebangsaan seunit, 13 bulan terakhir.</p>
+      <p class="tiny muted" style="margin-top:8px">Median harga kebangsaan seunit, sepanjang siri yang tersedia.</p>
     </div>
     <div class="card">
       <h3>Perbandingan negeri</h3>
@@ -89,7 +89,7 @@
       labels: nat.map((d) => d.month),
       datasets: [{
         data: nat.map((d) => d.median),
-        borderColor: "#0b6b4f",
+        borderColor: "#2563EB",
         backgroundColor: "rgba(11,107,79,.12)",
         fill: true,
         tension: .3,
@@ -101,7 +101,7 @@
       maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => "RM" + Number(c.raw).toFixed(2) } } },
       scales: {
-        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#ece7db" } },
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
         x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
       },
     },

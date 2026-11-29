@@ -189,7 +189,7 @@
         {
           label: "OPR (%)",
           data: months.map((m) => m.rate),
-          borderColor: "#0b6b4f",
+          borderColor: "#2563EB",
           backgroundColor: "rgba(11,107,79,.08)",
           borderWidth: 2,
           pointRadius: 0,
@@ -199,7 +199,7 @@
         {
           label: "Inflasi (%)",
           data: months.map((m) => inflMap.get(m.key) ?? null),
-          borderColor: "#c9922f",
+          borderColor: "#CA8A04",
           borderWidth: 1.6,
           pointRadius: 0,
           spanGaps: true,
@@ -212,7 +212,7 @@
       interaction: { mode: "index", intersect: false },
       scales: {
         x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false } },
-        y: { position: "left", title: { display: true, text: "OPR %" }, grid: { color: "#ece7db" } },
+        y: { position: "left", title: { display: true, text: "OPR %" }, grid: { color: "#F4F4F5" } },
         y1: { position: "right", title: { display: true, text: "Inflasi %" }, grid: { display: false } },
       },
     },

@@ -89,7 +89,7 @@
 
     <div>
       <div class="card">
-        <h3>Trend 13 bulan</h3>
+        <h3>Trend {{ trend|length }} bulan</h3>
         <div class="chart sm"><canvas id="trendChart"></canvas></div>
         <p class="tiny muted" style="margin-top:8px">Kos bakul asas yang sama, dinilai semula setiap bulan.</p>
       </div>
@@ -104,6 +104,8 @@
           <dt>Kos bakul per orang</dt><dd>RM {{ (profile.cost / 4)|rm(2) }}</dd>
         </dl>
         <a class="btn" style="width:100%;margin-top:16px" href="/kalkulator?state={{ profile.state|urlencode }}&district={{ profile.district|urlencode }}">Kira bajet penuh saya</a>
+        <a class="btn ghost" style="width:100%;margin-top:8px" href="/unjuran?area={{ (profile.state ~ '|' ~ profile.district)|urlencode }}">Lihat unjuran 5 tahun</a>
+        <a class="btn ghost" style="width:100%;margin-top:8px" href="/kawasan/{{ profile.state|urlencode }}/{{ profile.district|urlencode }}/pdf">Muat turun laporan PDF</a>
       </div>
 
       <div class="callout" style="margin-top:16px">
@@ -130,7 +132,7 @@
       labels: trend.map((d) => d.month),
       datasets: [{
         data: trend.map((d) => d.cost),
-        borderColor: "#0b6b4f",
+        borderColor: "#2563EB",
         backgroundColor: "rgba(11,107,79,.12)",
         fill: true,
         tension: .32,
@@ -142,7 +144,7 @@
       maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => "RM" + Number(c.raw).toFixed(2) } } },
       scales: {
-        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#ece7db" } },
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
         x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
       },
     },

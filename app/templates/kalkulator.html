@@ -69,12 +69,12 @@
           </div>
           <div class="breakdown-row">
             <span>Pengangkutan</span>
-            <div class="bar"><span style="width:{{ (result.fuel_cost / result.total * 100)|round(1) }}%;background:#c9922f"></span></div>
+            <div class="bar"><span style="width:{{ (result.fuel_cost / result.total * 100)|round(1) }}%;background:#CA8A04"></span></div>
             <span class="num">RM {{ result.fuel_cost|rm(2) }}</span>
           </div>
           <div class="breakdown-row">
             <span>Perumahan</span>
-            <div class="bar"><span style="width:{{ (result.housing / result.total * 100)|round(1) }}%;background:#1f4e8c"></span></div>
+            <div class="bar"><span style="width:{{ (result.housing / result.total * 100)|round(1) }}%;background:#1E40AF"></span></div>
             <span class="num">RM {{ result.housing|rm(2) }}</span>
           </div>
         </div>
@@ -83,13 +83,13 @@
         <div class="grid-2" style="gap:12px">
           <div>
             <div class="tiny muted">Baki selepas kos</div>
-            <div style="font-family:Georgia,serif;font-size:1.5rem" class="{{ 'muted' if result.leftover < 0 else '' }}">
+            <div style="font-family:var(--font-heading);font-size:1.5rem" class="{{ 'muted' if result.leftover < 0 else '' }}">
               {{ '−' if result.leftover < 0 else '' }}RM {{ (result.leftover|abs)|rm(2) }}
             </div>
           </div>
           <div>
             <div class="tiny muted">Kos per orang</div>
-            <div style="font-family:Georgia,serif;font-size:1.5rem">RM {{ result.per_person|rm(2) }}</div>
+            <div style="font-family:var(--font-heading);font-size:1.5rem">RM {{ result.per_person|rm(2) }}</div>
           </div>
         </div>
         {% if result.leftover < 0 %}

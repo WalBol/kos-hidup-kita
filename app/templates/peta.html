@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Peta kos hidup — Kos Hidup Kita{% endblock %}
+{% block title %}Peta & perbandingan daerah — Kos Hidup Kita{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 {% endblock %}
@@ -7,14 +7,150 @@
 {% block content %}
 <section class="section wrap">
   <div class="eyebrow">Peta</div>
-  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">Kos bakul asas mengikut daerah</h1>
-  <p class="lead">Klik mana-mana daerah untuk melihat pecahan harga, pendapatan dan beban isi rumah di kawasan itu.</p>
+  <h1>Kos bakul asas mengikut daerah</h1>
+  <p class="lead">Klik mana-mana daerah untuk melihat pecahan harga. Gunakan pemilih di bawah untuk membandingkan dua daerah pada peta dan graf.</p>
 
   <div class="map-shell" style="margin-top:24px">
     <div id="map" style="height:560px"></div>
   </div>
-  <div class="map-legend" id="map-legend"></div>
+  <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px">
+    <div class="map-legend" id="map-legend"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="map-chip"><i class="legend-dot" style="background:#2563EB"></i> Daerah A</span>
+      <span class="map-chip"><i class="legend-dot" style="background:#CA8A04"></i> Daerah B</span>
+      <button class="btn ghost small" id="focusAB" type="button">Fokus A &amp; B</button>
+    </div>
+  </div>
 </section>
+
+{% if comparison %}
+<section class="section wrap">
+  <div class="eyebrow">Perbandingan</div>
+  <h2 style="margin-bottom:6px">Daerah A berbanding Daerah B</h2>
+  <p class="muted" style="margin-top:0">Perbandingan kos bakul, pendapatan dan beban isi rumah untuk bulan {{ comparison.a.month|month_ms }}.</p>
+
+  <form method="get" action="/peta" class="card" style="margin-top:18px">
+    <div class="form-grid">
+      <div class="field">
+        <label for="a">Daerah A</label>
+        <select id="a" name="a">
+          {% for st in options|groupby('state') %}
+            <optgroup label="{{ st.grouper }}">
+              {% for o in st.list %}
+              <option value="{{ o.state }}|{{ o.district }}" {% if o.state ~ '|' ~ o.district == a_value %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="b">Daerah B</label>
+        <select id="b" name="b">
+          {% for st in options|groupby('state') %}
+            <optgroup label="{{ st.grouper }}">
+              {% for o in st.list %}
+              <option value="{{ o.state }}|{{ o.district }}" {% if o.state ~ '|' ~ o.district == b_value %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <button class="btn" type="submit" style="margin-top:16px">Bandingkan daerah</button>
+  </form>
+
+  <div class="compare-grid" style="margin-top:20px">
+    <div class="compare-card a">
+      <span class="badge">Daerah A</span>
+      <h4 style="margin-top:10px">{{ comparison.a.district }}</h4>
+      <div class="tiny muted">{{ comparison.a.state }}</div>
+      <div class="big">RM {{ comparison.a.cost|rm(2) }}</div>
+      <div class="small muted">Beban {{ comparison.a.share_income|pct }} daripada RM {{ comparison.a.income_median|rm(0) }}</div>
+    </div>
+
+    <div class="compare-mid">
+      <div class="delta {{ 'up' if comparison.delta.cost > 0 else 'down' }}">
+        {{ '%+.2f'|format(comparison.delta.cost) }}<br><span class="tiny muted">perbezaan kos</span>
+      </div>
+      <div class="delta {{ 'up' if comparison.delta.cost > 0 else 'down' }}">
+        {{ '%+.1f'|format(comparison.delta.cost_pct * 100) }}%
+      </div>
+      <div class="delta {{ 'up' if comparison.delta.share > 0 else 'down' }}">
+        {{ '%+.1f'|format(comparison.delta.share * 100) }} pp
+      </div>
+    </div>
+
+    <div class="compare-card b">
+      <span class="badge warn">Daerah B</span>
+      <h4 style="margin-top:10px">{{ comparison.b.district }}</h4>
+      <div class="tiny muted">{{ comparison.b.state }}</div>
+      <div class="big">RM {{ comparison.b.cost|rm(2) }}</div>
+      <div class="small muted">Beban {{ comparison.b.share_income|pct }} daripada RM {{ comparison.b.income_median|rm(0) }}</div>
+    </div>
+  </div>
+
+  <div class="split" style="margin-top:24px">
+    <div class="card flush table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Petunjuk</th><th class="num">Daerah A</th><th class="num">Daerah B</th><th class="num">Beza</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Bakul asas</td>
+            <td class="num">RM {{ comparison.a.cost|rm(2) }}</td>
+            <td class="num">RM {{ comparison.b.cost|rm(2) }}</td>
+            <td class="num">{{ '%+.2f'|format(comparison.delta.cost) }}</td>
+          </tr>
+          <tr>
+            <td>Pendapatan median</td>
+            <td class="num">RM {{ comparison.a.income_median|rm(0) }}</td>
+            <td class="num">RM {{ comparison.b.income_median|rm(0) }}</td>
+            <td class="num">{{ 'RM {:+,.0f}'.format(comparison.delta.income) }}</td>
+          </tr>
+          <tr>
+            <td>Beban bakul</td>
+            <td class="num">{{ comparison.a.share_income|pct }}</td>
+            <td class="num">{{ comparison.b.share_income|pct }}</td>
+            <td class="num">{{ '%+.1f'|format(comparison.delta.share * 100) }} pp</td>
+          </tr>
+          <tr>
+            <td>Kemiskinan mutlak</td>
+            <td class="num">{{ comparison.a.poverty_absolute|rm(1) }}%</td>
+            <td class="num">{{ comparison.b.poverty_absolute|rm(1) }}%</td>
+            <td class="num">{{ '%+.1f'|format(comparison.delta.poverty) }} pp</td>
+          </tr>
+          <tr>
+            <td>Liputan harga</td>
+            <td class="num">{{ comparison.a.coverage|pct(0) }}</td>
+            <td class="num">{{ comparison.b.coverage|pct(0) }}</td>
+            <td class="num">{{ '%+.0f'|format(comparison.delta.coverage * 100) }} pp</td>
+          </tr>
+          <tr>
+            <td>Populasi</td>
+            <td class="num">{{ (comparison.a.population * 1000)|rm(0) }}</td>
+            <td class="num">{{ (comparison.b.population * 1000)|rm(0) }}</td>
+            <td class="num">{{ '{:+,.0f}'.format((comparison.b.population - comparison.a.population) * 1000) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Trend 36 bulan</h3>
+      <div class="chart sm"><canvas id="compareChart"></canvas></div>
+      <div class="small muted" style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap">
+        <span><i class="legend-dot" style="background:#2563EB"></i> {{ comparison.a.district }}</span>
+        <span><i class="legend-dot" style="background:#CA8A04"></i> {{ comparison.b.district }}</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <a class="btn ghost small" href="/kawasan/{{ comparison.a.state|urlencode }}/{{ comparison.a.district|urlencode }}">Lihat Daerah A</a>
+        <a class="btn ghost small" href="/kawasan/{{ comparison.b.state|urlencode }}/{{ comparison.b.district|urlencode }}">Lihat Daerah B</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
 
 <section class="section wrap" style="padding-top:34px">
   <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end">
@@ -23,8 +159,8 @@
       <p class="muted small" style="margin:0">{{ rows|length }} daerah · bakul asas sebulan</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <input class="searchbox" id="q" type="search" placeholder="Cari daerah…">
-      <select id="stateFilter" style="min-width:180px">
+      <input class="searchbox" id="q" type="search" placeholder="Cari daerah…" aria-label="Cari daerah">
+      <select id="stateFilter" style="min-width:180px" aria-label="Tapis negeri">
         <option value="">Semua negeri</option>
         {% for st in states %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
       </select>
@@ -59,15 +195,24 @@
       </tbody>
     </table>
   </div>
-  <p class="tiny muted" style="margin-top:10px">* Pendapatan median negeri digunakan apabila data daerah tidak tersedia. Liputan harga menunjukkan bahagian bakul yang mempunyai harga peringkat daerah; selebihnya diisi dengan median negeri atau kebangsaan.</p>
+  <p class="tiny muted" style="margin-top:10px">* Pendapatan median negeri digunakan apabila data daerah tidak tersedia. Liputan harga menunjukkan bahagian bakul yang mempunyai harga peringkat daerah.</p>
 </section>
 {% endblock %}
 
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="/static/js/map.js"></script>
 <script>
-  initDistrictMap("map", { legendId: "map-legend" });
+  const mapCtlPromise = initDistrictMap("map", {
+    legendId: "map-legend",
+    selected: { a: {{ a_value|tojson }}, b: {{ b_value|tojson }} },
+  });
+  document.getElementById("focusAB").addEventListener("click", async () => {
+    const ctl = await mapCtlPromise;
+    if (ctl) ctl.focusSelection();
+  });
+
   const q = document.getElementById("q");
   const sf = document.getElementById("stateFilter");
   const rows = Array.from(document.querySelectorAll("#districtTable tbody tr"));
@@ -82,5 +227,54 @@
   }
   q.addEventListener("input", apply);
   sf.addEventListener("change", apply);
+
+  {% if comparison %}
+  const series = {{ comparison.series|tojson }};
+  const fmtMonth = (m) => {
+    const names = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogos","Sep","Okt","Nov","Dis"];
+    const [y, mo] = m.split("-");
+    return `${names[Number(mo) - 1]} ${y.slice(2)}`;
+  };
+  new Chart(document.getElementById("compareChart"), {
+    type: "line",
+    data: {
+      labels: series.months.map(fmtMonth),
+      datasets: [
+        {
+          label: {{ comparison.a.district|tojson }},
+          data: series.a,
+          borderColor: "#2563EB",
+          backgroundColor: "rgba(37,99,235,.10)",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: .25,
+          spanGaps: true,
+        },
+        {
+          label: {{ comparison.b.district|tojson }},
+          data: series.b,
+          borderColor: "#CA8A04",
+          backgroundColor: "rgba(202,138,4,.10)",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: .25,
+          spanGaps: true,
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: RM${Number(c.raw).toFixed(2)}` } },
+      },
+      scales: {
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+      },
+    },
+  });
+  {% endif %}
 </script>
 {% endblock %}

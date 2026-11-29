@@ -4,11 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Kos Hidup Kita{% endblock %}</title>
-  <meta name="description" content="Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka BNM, DOSM dan KPDN.">
+  <meta name="description" content="Peta dan unjuran kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka BNM, DOSM dan KPDN.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/style.css">
   {% block head %}{% endblock %}
 </head>
 <body>
+<a class="skip-link" href="#main">Langkau ke kandungan utama</a>
+
+<div class="phase-banner">
+  <div class="wrap phase-inner">
+    <span class="tag">Beta</span>
+    <span>Laman projek data terbuka. Penemuan dan unjuran adalah anggaran, bukan laman rasmi kerajaan.</span>
+  </div>
+</div>
+
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/">
@@ -18,7 +30,7 @@
         <small>Data terbuka untuk rakyat</small>
       </span>
     </a>
-    <nav class="nav">
+    <nav class="nav" aria-label="Navigasi utama">
       {% for href, label in nav %}
         <a href="{{ href }}" class="{% if active == href or (href != '/' and active.startswith(href)) %}is-active{% endif %}">{{ label }}</a>
       {% endfor %}
@@ -26,7 +38,7 @@
   </div>
 </header>
 
-<main>
+<main id="main">
 {% block content %}{% endblock %}
 </main>
 
@@ -34,7 +46,7 @@
   <div class="wrap footer-grid">
     <div>
       <div class="footer-brand">Kos Hidup Kita</div>
-      <p>Projek data terbuka untuk memahami kos sara hidup mengikut daerah. Bukan laman rasmi kerajaan.</p>
+      <p>Projek data terbuka untuk memahami kos sara hidup dan unjuran harga mengikut daerah. Bukan laman rasmi kerajaan.</p>
     </div>
     <div>
       <div class="footer-title">Sumber data</div>
@@ -45,8 +57,9 @@
       </ul>
     </div>
     <div>
-      <div class="footer-title">Lesen</div>
-      <p>Data DOSM & KPDN: CC BY 4.0. Data BNM: terma penggunaan BNM. Kod: MIT.</p>
+      <div class="footer-title">Reka bentuk &amp; lesen</div>
+      <p>Mengikut <a href="https://design.digital.gov.my" target="_blank" rel="noopener">Malaysia Government Design System (MYDS)</a>.
+      Data DOSM &amp; KPDN: CC BY 4.0. Kod: MIT.</p>
     </div>
   </div>
 </footer>

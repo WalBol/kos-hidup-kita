@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from . import forecast
 from .db import frame, query
 
 BASKET_ITEMS = 20
@@ -198,3 +199,82 @@ def district_options() -> list[dict]:
         "ORDER BY state, district"
     )
     return df.to_dict("records")
+
+
+def basket_series(state: str, name: str, limit: int = 36) -> pd.DataFrame:
+    df = frame(
+        "SELECT month, cost FROM basket_cost WHERE state=? AND district=? "
+        "ORDER BY month DESC LIMIT ?",
+        (state, name, limit),
+    )
+    return df.sort_values("month").reset_index(drop=True)
+
+
+def projection(state: str, name: str) -> dict | None:
+    rows = basket_series(state, name)
+    if rows.empty:
+        return None
+
+    cpi = frame(
+        'SELECT "index" FROM cpi WHERE division=? ORDER BY date DESC LIMIT 120',
+        ("01",),
+    )
+    anchor = (
+        forecast.index_growth(list(reversed(cpi["index"].tolist())))
+        if not cpi.empty
+        else None
+    )
+    result = forecast.project(
+        list(rows.itertuples(index=False, name=None)), anchor=anchor
+    )
+    if result is None:
+        return None
+    return {
+        "months": result.months,
+        "actual": result.actual,
+        "forecast_months": result.forecast_months,
+        "base": result.base,
+        "low": result.low,
+        "high": result.high,
+        "backtest_months": result.backtest_months,
+        "backtest_actual": result.backtest_actual,
+        "backtest_pred": result.backtest_pred,
+        "mape": result.mape,
+        "monthly_growth": result.monthly_growth,
+        "cagr": result.cagr,
+        "sigma": result.sigma,
+        "points": result.points,
+        "table": result.table,
+        "anchor": result.anchor,
+        "local_growth": result.local_growth,
+    }
+
+
+def compare(
+    a_state: str, a_district: str, b_state: str, b_district: str
+) -> dict | None:
+    a = district(a_state, a_district)
+    b = district(b_state, b_district)
+    if a is None or b is None:
+        return None
+    sa = basket_series(a_state, a_district)
+    sb = basket_series(b_state, b_district)
+    months = sorted(set(sa["month"]).union(sb["month"]))
+    map_a = dict(zip(sa["month"], sa["cost"]))
+    map_b = dict(zip(sb["month"], sb["cost"]))
+    series = {
+        "months": months,
+        "a": [map_a.get(m) for m in months],
+        "b": [map_b.get(m) for m in months],
+    }
+    pa, pb = a["profile"], b["profile"]
+    delta = {
+        "cost": pb["cost"] - pa["cost"],
+        "cost_pct": (pb["cost"] / pa["cost"] - 1) if pa["cost"] else None,
+        "income": (pb["income_median"] or 0) - (pa["income_median"] or 0),
+        "share": (pb["share_income"] or 0) - (pa["share_income"] or 0),
+        "poverty": (pb["poverty_absolute"] or 0) - (pa["poverty_absolute"] or 0),
+        "coverage": (pb["coverage"] or 0) - (pa["coverage"] or 0),
+    }
+    return {"a": a["profile"], "b": pb, "series": series, "delta": delta,
+            "lines_a": a["lines"], "lines_b": b["lines"]}

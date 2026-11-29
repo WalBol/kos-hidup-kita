@@ -1,0 +1,255 @@
+﻿{% extends "base.html" %}
+{% block title %}Unjuran harga 5 tahun — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Unjuran</div>
+  <h1>Harga bakul asas: lima tahun ke depan</h1>
+  <p class="lead">
+    Unjuran ini menggunakan trend 36 bulan PriceCatcher untuk setiap daerah.
+    Graf kedua menguji model yang sama terhadap 12 bulan terakhir, supaya anda boleh
+    menilai sejauh mana unjuran itu boleh dipercayai.
+  </p>
+
+  <form method="get" action="/unjuran" class="card" style="margin-top:20px">
+    <div class="form-grid">
+      <div class="field">
+        <label for="area">Daerah</label>
+        <select id="area" name="area">
+          {% for st in options|groupby('state') %}
+            <optgroup label="{{ st.grouper }}">
+              {% for o in st.list %}
+              <option value="{{ o.state }}|{{ o.district }}" {% if o.state ~ '|' ~ o.district == area %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field" style="justify-content:end">
+        <label>&nbsp;</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" type="submit">Tukar daerah</button>
+          <a class="btn ghost" href="/unjuran/pdf?area={{ area|urlencode }}">Muat turun PDF</a>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {% if proj %}
+  <div class="grid-4" style="margin-top:24px">
+    <div class="stat accent">
+      <div class="label">Kos semasa</div>
+      <div class="value">RM {{ proj.actual[-1]|rm(2) }}</div>
+      <div class="foot">{{ proj.months[-1]|month_ms }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Unjuran 2031 (asas)</div>
+      <div class="value">RM {{ proj.table[-1].base|rm(2) }}</div>
+      <div class="foot">{{ '%+.1f'|format(proj.table[-1].change * 100) }}% berbanding hari ini</div>
+    </div>
+    <div class="stat">
+      <div class="label">Kadar pertumbuhan</div>
+      <div class="value">{{ proj.cagr|pct }}</div>
+      <div class="foot">setahun ({{ proj.monthly_growth|pct(2) }} sebulan){% if proj.anchor %} · CPI makanan {{ proj.anchor|pct(2) }}{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Ujian belakang</div>
+      <div class="value">{{ proj.mape|pct }}</div>
+      <div class="foot">MAPE 12 bulan terakhir</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+      <div>
+        <h3 style="margin-bottom:2px">Unjuran lima tahun</h3>
+        <div class="small muted">{{ chosen.district }}, {{ chosen.state }} · 36 bulan sejarah + 60 bulan unjuran</div>
+        <div class="tiny muted">Trend tempatan digabung dengan inflasi makanan CPI (2/3) supaya unjuran tidak deflasi.</div>
+      </div>
+      <div class="pill-row">
+        <span class="pill"><i class="legend-dot" style="background:#2563EB"></i> Sebenar</span>
+        <span class="pill"><i class="legend-dot" style="background:#CA8A04"></i> Unjuran asas</span>
+        <span class="pill"><i class="legend-dot" style="background:#DBEAFE"></i> Julat 80%</span>
+      </div>
+    </div>
+    <div class="chart lg" style="margin-top:18px"><canvas id="forecastChart"></canvas></div>
+  </div>
+
+  <div class="split" style="margin-top:24px">
+    <div class="card">
+      <h3>Semakan model: unjuran vs sebenar</h3>
+      <p class="small muted">Model dilatih sehingga 12 bulan lalu, kemudian diunjurkan ke hadapan dan dibandingkan dengan harga sebenar.</p>
+      <div class="chart sm"><canvas id="backtestChart"></canvas></div>
+      <p class="tiny muted" style="margin-top:8px">
+        MAPE {{ proj.mape|pct }} · {{ proj.points }} titik data · sisihan log {{ proj.sigma|rm(3) }}
+      </p>
+    </div>
+
+    <div class="card flush table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Tahun</th><th class="num">Asas</th><th class="num">Rendah</th><th class="num">Tinggi</th><th class="num">Δ</th></tr>
+        </thead>
+        <tbody>
+          {% for row in proj.table %}
+          <tr>
+            <td><strong>{{ row.year }}</strong></td>
+            <td class="num">RM {{ row.base|rm(2) }}</td>
+            <td class="num muted">RM {{ row.low|rm(2) }}</td>
+            <td class="num muted">RM {{ row.high|rm(2) }}</td>
+            <td class="num"><span class="badge {{ 'warn' if row.change > 0.1 else '' }}">{{ '%+.1f'|format(row.change * 100) }}%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div style="padding:14px 16px">
+        <p class="tiny muted" style="margin:0">Julat Rendah/Tinggi ialah selang keyakinan 80% berdasarkan sisihan sejarah.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top:24px">
+    <strong>Baca dengan berhati-hati.</strong> Unjuran ini melanjutkan trend sejarah, bukan ramalan
+    rasmi. Perubahan dasar (subsidi, cukai, bekalan), cuaca dan kejutan ekonomi boleh mengubah
+    harga sebenar. Gunakan julat, bukan satu angka.
+  </div>
+  {% else %}
+  <div class="callout danger" style="margin-top:24px">
+    Data sejarah tidak mencukupi untuk membuat unjuran bagi daerah ini.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if proj %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const proj = {{ proj|tojson }};
+  const names = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogos","Sep","Okt","Nov","Dis"];
+  const fmtMonth = (m) => {
+    const [y, mo] = m.split("-");
+    return `${names[Number(mo) - 1]} ${y.slice(2)}`;
+  };
+
+  const labels = proj.months.concat(proj.forecast_months);
+  const actual = proj.actual.concat(Array(proj.forecast_months.length).fill(null));
+  const bridge = (arr) => {
+    const out = Array(proj.months.length - 1).fill(null);
+    out.push(proj.actual[proj.actual.length - 1]);
+    return out.concat(arr);
+  };
+  const base = bridge(proj.base);
+  const low = bridge(proj.low);
+  const high = bridge(proj.high);
+
+  new Chart(document.getElementById("forecastChart"), {
+    type: "line",
+    data: {
+      labels: labels.map(fmtMonth),
+      datasets: [
+        {
+          label: "Julat 80% (rendah)",
+          data: low,
+          borderWidth: 0,
+          pointRadius: 0,
+          fill: false,
+          tension: .2,
+        },
+        {
+          label: "Julat 80%",
+          data: high,
+          borderWidth: 0,
+          pointRadius: 0,
+          backgroundColor: "rgba(37,99,235,.14)",
+          fill: "-1",
+          tension: .2,
+        },
+        {
+          label: "Sebenar",
+          data: actual,
+          borderColor: "#2563EB",
+          backgroundColor: "rgba(37,99,235,.10)",
+          borderWidth: 2.2,
+          pointRadius: 0,
+          fill: false,
+          tension: .25,
+        },
+        {
+          label: "Unjuran asas",
+          data: base,
+          borderColor: "#CA8A04",
+          borderWidth: 2,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          fill: false,
+          tension: .2,
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) =>
+              c.dataset.label.includes("rendah") ? null : `${c.dataset.label}: RM${Number(c.raw).toFixed(2)}`,
+          },
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
+      },
+    },
+  });
+
+  const n = proj.actual.length;
+  const k = proj.backtest_pred.length;
+  const start = n - k - 1;
+  const pred = Array(Math.max(0, start)).fill(null);
+  pred.push(proj.actual[start]);
+  proj.backtest_pred.forEach((v) => pred.push(v));
+
+  new Chart(document.getElementById("backtestChart"), {
+    type: "line",
+    data: {
+      labels: proj.months.map(fmtMonth),
+      datasets: [
+        {
+          label: "Sebenar",
+          data: proj.actual,
+          borderColor: "#2563EB",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: .25,
+        },
+        {
+          label: "Unjuran model",
+          data: pred,
+          borderColor: "#CA8A04",
+          borderWidth: 2,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          tension: .2,
+        },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { boxWidth: 12, boxHeight: 12, usePointStyle: true } },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: RM${Number(c.raw).toFixed(2)}` } },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#F4F4F5" } },
+      },
+    },
+  });
+</script>
+{% endif %}
+{% endblock %}

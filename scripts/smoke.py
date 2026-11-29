@@ -1,4 +1,4 @@
-"""Smoke test: hit every page and API route, fail loudly on non-200.
+"""Smoke test: hit every page, API route and PDF export.
 
 Usage:
     python scripts/smoke.py                # against http://127.0.0.1:8000
@@ -12,44 +12,59 @@ import urllib.parse
 import urllib.request
 
 BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+KL = urllib.parse.quote("W.P. Kuala Lumpur")
 
 PAGES = [
     "/",
     "/peta",
+    "/peta?a=Selangor%7CPetaling&b=Kelantan%7CKota%20Bharu",
     "/kalkulator",
+    "/kalkulator?area=Sabah%7CKota%20Kinabalu&size=5&fuel=120&housing=1200",
+    "/unjuran",
+    "/unjuran?area=Sabah%7CKota%20Kinabalu",
     "/opr",
     "/harga",
     "/harga?code=1",
     "/tentang",
     "/kawasan/Selangor/Petaling",
-    "/kawasan/" + urllib.parse.quote("W.P. Kuala Lumpur") + "/" + urllib.parse.quote("W.P. Kuala Lumpur"),
+    f"/kawasan/{KL}/{KL}",
     "/kawasan/Sarawak/Pantu",
 ]
 
 APIS = ["/health", "/api/summary", "/api/districts", "/api/opr", "/api/trends", "/api/item/1"]
 
+PDFS = ["/kawasan/Selangor/Petaling/pdf", "/unjuran/pdf?area=Sabah%7CKota%20Kinabalu"]
+
+
+def fetch(path: str) -> tuple[int, bytes, str]:
+    with urllib.request.urlopen(BASE + path, timeout=120) as r:
+        return r.status, r.read(), r.headers.get("content-type", "")
+
 
 def check(path: str) -> tuple[bool, str]:
-    url = BASE + path
     try:
-        with urllib.request.urlopen(url, timeout=30) as r:
-            body = r.read()
-            if r.status != 200:
-                return False, f"{r.status} ({len(body)} bytes)"
-            if path.startswith("/api/") or path == "/health":
-                json.loads(body)
-            return True, f"200 ({len(body)} bytes)"
+        status, body, ctype = fetch(path)
+        if status != 200:
+            return False, f"{status} ({len(body)} bytes)"
+        if path.startswith("/api/") or path == "/health":
+            json.loads(body)
+        if "application/pdf" in ctype:
+            if not body.startswith(b"%PDF"):
+                return False, "bukan PDF yang sah"
+            return True, f"200 PDF ({len(body) / 1024:.0f} KB)"
+        return True, f"200 ({len(body)} bytes)"
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)
 
 
 def main() -> int:
     failures = 0
-    for path in PAGES + APIS:
+    targets = PAGES + APIS + PDFS
+    for path in targets:
         ok, note = check(path)
-        print(f"{'PASS' if ok else 'FAIL'}  {path:60s} {note}")
+        print(f"{'PASS' if ok else 'FAIL'}  {path:62s} {note}")
         failures += 0 if ok else 1
-    print(f"\n{len(PAGES) + len(APIS) - failures}/{len(PAGES) + len(APIS)} passed")
+    print(f"\n{len(targets) - failures}/{len(targets)} passed")
     return 1 if failures else 0
 
 

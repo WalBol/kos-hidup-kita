@@ -231,38 +231,48 @@ def build_basket(conn: sqlite3.Connection, months: list[str]) -> None:
         if pd_m.empty:
             continue
 
-        national_price = {}
+        # Pre-compute price lookups once per basket line (fast dict access below).
+        per_item: dict[str, tuple | None] = {}
         for item in basket["items"]:
-            sub = pn_m[pn_m.item_code.isin(item["codes"])]
-            if not sub.empty:
-                national_price[item["key"]] = float(sub["median"].median())
+            sub = pd_m[pd_m.item_code.isin(item["codes"])]
+            if sub.empty:
+                per_item[item["key"]] = None
+                continue
+            dprice = sub.groupby(["state", "district"])["median"].median()
+            dn = sub.groupby(["state", "district"])["n"].sum()
+            sprice = sub.groupby("state")["median"].median()
+            sn = sub.groupby("state")["n"].sum()
+            nat = float(sub["median"].median())
+            per_item[item["key"]] = (
+                dict(zip(dprice.index, dprice.values)),
+                dict(zip(dn.index, dn.values)),
+                dict(zip(sprice.index, sprice.values)),
+                dict(zip(sn.index, sn.values)),
+                nat,
+            )
 
         for state, district in district_list:
             total = 0.0
             qty_total = 0.0
             qty_district = 0.0
             for item in basket["items"]:
-                codes = item["codes"]
+                lookup = per_item.get(item["key"])
                 qty = float(item["qty"])
-                sp = ps_m[(ps_m.item_code.isin(codes)) & (ps_m.state == state)]
-                dp = pd_m[
-                    (pd_m.item_code.isin(codes))
-                    & (pd_m.state == state)
-                    & (pd_m.district == district)
-                ]
+                if lookup is None:
+                    continue
+                dprice, dn, sprice, sn, nat = lookup
+                key = (state, district)
                 price = None
                 source = None
-                if not dp.empty and int(dp["n"].sum()) >= 3:
-                    price = float(dp["median"].median())
+                if key in dprice and dn.get(key, 0) >= 3:
+                    price = float(dprice[key])
                     source = "daerah"
-                elif not sp.empty and int(sp["n"].sum()) >= 5:
-                    price = float(sp["median"].median())
+                elif state in sprice and sn.get(state, 0) >= 5:
+                    price = float(sprice[state])
                     source = "negeri"
-                elif item["key"] in national_price:
-                    price = national_price[item["key"]]
+                else:
+                    price = nat
                     source = "kebangsaan"
-                if price is None:
-                    continue
                 cost = price * qty
                 total += cost
                 qty_total += qty
@@ -415,6 +425,20 @@ def main() -> None:
         finally:
             conn.close()
         log("basket + profiles rebuilt")
+        return
+
+    if "--prices-only" in args:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            n_months = int(os.environ.get("KHK_MONTHS", "36"))
+            months = sources.recent_months(n_months)
+            build_prices(conn, months)
+            build_basket(conn, months)
+            build_profiles(conn)
+            conn.commit()
+        finally:
+            conn.close()
+        log("prices + basket + profiles rebuilt")
         return
 
     if DB_PATH.exists():

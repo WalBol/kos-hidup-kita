@@ -5,12 +5,12 @@ import json
 import math
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import queries
+from . import pdf, queries, report
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Kos Hidup Kita")
@@ -88,6 +88,7 @@ NAV = [
     ("/", "Utama"),
     ("/peta", "Peta"),
     ("/kalkulator", "Kalkulator"),
+    ("/unjuran", "Unjuran"),
     ("/opr", "OPR & Hutang"),
     ("/harga", "Harga Barangan"),
     ("/tentang", "Tentang"),
@@ -128,13 +129,28 @@ def home(request: Request):
 
 
 @app.get("/peta")
-def map_page(request: Request):
+def map_page(request: Request, a: str | None = None, b: str | None = None):
     rows = queries.districts()
+
+    def parse(value: str | None):
+        if value and "|" in value:
+            state, district = value.split("|", 1)
+            return state, district
+        return None
+
+    pair_a = parse(a) or ("Selangor", "Petaling")
+    pair_b = parse(b) or ("Kelantan", "Kota Bharu")
+    comparison = queries.compare(pair_a[0], pair_a[1], pair_b[0], pair_b[1])
+
     return render(
         request,
         "peta.html",
         rows=rows.to_dict("records"),
         states=sorted(rows["state"].unique()),
+        options=queries.district_options(),
+        comparison=comparison,
+        a_value=f"{pair_a[0]}|{pair_a[1]}",
+        b_value=f"{pair_b[0]}|{pair_b[1]}",
     )
 
 
@@ -213,6 +229,70 @@ def calculator(
         district=chosen["district"],
         result=result,
     )
+
+
+@app.get("/unjuran")
+def projection_page(request: Request, area: str | None = None):
+    options = queries.district_options()
+    state, district = ("Selangor", "Petaling")
+    if area and "|" in area:
+        state, district = area.split("|", 1)
+    match = [o for o in options if o["state"] == state and o["district"] == district]
+    chosen = match[0] if match else options[0]
+    data = queries.district(chosen["state"], chosen["district"])
+    proj = queries.projection(chosen["state"], chosen["district"])
+    return render(
+        request,
+        "unjuran.html",
+        options=options,
+        chosen=chosen,
+        profile=data["profile"] if data else None,
+        proj=proj,
+        area=f"{chosen['state']}|{chosen['district']}",
+    )
+
+
+def _slug(text: str) -> str:
+    return (
+        str(text).lower().replace(" ", "-").replace(".", "").replace("/", "-")
+    )
+
+
+def _report_pdf(state: str, district: str) -> tuple[Path, str]:
+    data = queries.district(state, district)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Kawasan tidak ditemui")
+    proj = queries.projection(state, district)
+    name = f"kos-hidup-{_slug(district)}-{data['profile']['month']}.pdf"
+
+    def builder() -> str:
+        return report.district_report_html(
+            data["profile"], data["lines"], data["trend"], proj
+        )
+
+    try:
+        path = pdf.cached_pdf(name, builder)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=503,
+            detail=f"PDF tidak dapat dijana: {exc}",
+        ) from exc
+    return path, name
+
+
+@app.get("/kawasan/{state}/{district}/pdf")
+def district_pdf(state: str, district: str):
+    path, name = _report_pdf(state, district)
+    return FileResponse(path, media_type="application/pdf", filename=name)
+
+
+@app.get("/unjuran/pdf")
+def projection_pdf(area: str | None = None):
+    state, district = ("Selangor", "Petaling")
+    if area and "|" in area:
+        state, district = area.split("|", 1)
+    path, name = _report_pdf(state, district)
+    return FileResponse(path, media_type="application/pdf", filename=name)
 
 
 @app.get("/opr")

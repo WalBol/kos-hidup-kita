@@ -5,10 +5,18 @@ Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka
 
 ![Laman utama](docs/screenshots/home.png)
 
+| Peta & perbandingan dua daerah | Unjuran 5 tahun + ujian belakang |
+|---|---|
+| ![Peta](docs/screenshots/peta.png) | ![Unjuran](docs/screenshots/unjuran.png) |
+
+Antara muka mengikut **Malaysia Government Design System (MYDS)**.
+
 ## Apa yang ia jawab
 
 - Berapa kos bakul 20 barangan asas di setiap daerah, bulan demi bulan?
 - Berapa peratus pendapatan isi rumah median habis untuk makanan asas?
+- Bagaimana dua daerah berbeza dari segi harga, pendapatan dan beban?
+- Berapa harga bakul ini pada 2031, dan sejauh mana model boleh dipercayai?
 - Berapa ansuran pinjaman pada kadar OPR sekarang, dan apa jadi jika OPR berubah?
 - Bagaimana harga satu barangan berubah antara negeri dan sepanjang tahun?
 
@@ -17,12 +25,14 @@ Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka
 | Laluan | Kandungan |
 |---|---|
 | `/` | Ringkasan nasional + peta + daerah termahal/termurah |
-| `/peta` | Peta choropleth semua daerah + jadual boleh tapis |
-| `/kawasan/{negeri}/{daerah}` | Pecahan 20 barangan, trend 13 bulan, profil kawasan |
+| `/peta` | Peta choropleth semua daerah + jadual boleh tapis + **perbandingan dua daerah** |
+| `/kawasan/{negeri}/{daerah}` | Pecahan 20 barangan, trend 36 bulan, profil kawasan |
 | `/kalkulator` | Bajet bulanan: makanan + petrol + perumahan vs pendapatan |
+| `/unjuran` | **Unjuran harga 5 tahun** + julat 80% + ujian belakang 12 bulan |
 | `/opr` | Sejarah OPR, simulator ansuran, komposisi hutang isi rumah |
 | `/harga` | Explorer harga barangan mengikut negeri |
 | `/tentang` | Metodologi, sumber, had data |
+| `/kawasan/..pdf`, `/unjuran/pdf` | **Laporan PDF A4** (Chrome tanpa kepala) |
 | `/api/*` | JSON: `summary`, `districts`, `district/..`, `opr`, `trends`, `item/{code}` |
 
 ## Struktur projek
@@ -35,7 +45,10 @@ etl/                 # Saluran data (Python)
   build.py           #   muat turun, agregat, bina SQLite
 app/                 # Aplikasi web (FastAPI + Jinja)
   main.py            #   laluan halaman + API
-  queries.py         #   pertanyaan SQL
+  queries.py         #   pertanyaan SQL + perbandingan
+  forecast.py        #   model unjuran log-linear + ujian belakang
+  report.py          #   laporan HTML/SVG untuk PDF
+  pdf.py             #   penukaran HTML -> PDF (Chrome)
   templates/         #   antara muka Bahasa Melayu
   static/            #   CSS, JS peta, geojson
 data/                # SQLite + cache mentah (tidak di-commit)
@@ -95,6 +108,27 @@ python scripts/smoke.py
 4. Beban = kos bakul ÷ pendapatan isi rumah median daerah (HIES 2024; sandaran negeri
    jika tiada).
 5. Kalkulator menskalakan makanan dengan `(isi rumah / 4) ^ 0.85`.
+6. Unjuran: trend log-linear 36 bulan, `log(kos) = a + g × bulan`, dengan julat
+   keyakinan 80% dan ujian belakang 12 bulan (MAPE).
+
+## Reka bentuk
+
+Antara muka mengikut [Malaysia Government Design System (MYDS)](https://design.digital.gov.my):
+primary `#2563EB`, font Inter (body) dan Poppins (heading), jejari 8/12px, dan token
+warna MYDS. Komponen menggunakan corak MYDS (phase banner, callout, tag, table, button).
+
+## PDF
+
+Laporan PDF dijana dengan Chrome/Edge tanpa kepala. Jika Chrome tidak dijumpai pada
+laluan lalai, tetapkan `CHROME_PATH`:
+
+```powershell
+$env:CHROME_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe"
+```
+
+Laporan disimpan dalam `data/exports/` dan digunakan semula selama 24 jam.
+
+![Contoh laporan PDF](docs/screenshots/laporan.png)
 
 ## Had
 
