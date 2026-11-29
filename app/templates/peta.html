@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Peta kos hidup — Kos Hidup Kita{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Peta</div>
+  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">Kos bakul asas mengikut daerah</h1>
+  <p class="lead">Klik mana-mana daerah untuk melihat pecahan harga, pendapatan dan beban isi rumah di kawasan itu.</p>
+
+  <div class="map-shell" style="margin-top:24px">
+    <div id="map" style="height:560px"></div>
+  </div>
+  <div class="map-legend" id="map-legend"></div>
+</section>
+
+<section class="section wrap" style="padding-top:34px">
+  <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end">
+    <div>
+      <h2 style="margin-bottom:4px">Senarai daerah</h2>
+      <p class="muted small" style="margin:0">{{ rows|length }} daerah · bakul asas sebulan</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input class="searchbox" id="q" type="search" placeholder="Cari daerah…">
+      <select id="stateFilter" style="min-width:180px">
+        <option value="">Semua negeri</option>
+        {% for st in states %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap card flush" style="margin-top:18px">
+    <table class="data" id="districtTable">
+      <thead>
+        <tr>
+          <th>Daerah</th><th>Negeri</th>
+          <th class="num">Bakul asas</th>
+          <th class="num">Pendapatan median</th>
+          <th class="num">Beban bakul</th>
+          <th class="num">Liputan harga</th>
+          <th class="num">Kemiskinan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set share = r.cost / r.income_median %}
+        <tr data-state="{{ r.state }}" data-name="{{ r.district|lower }}">
+          <td><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}"><strong>{{ r.district }}</strong></a></td>
+          <td class="muted">{{ r.state }}</td>
+          <td class="num">RM {{ r.cost|rm(2) }}</td>
+          <td class="num">RM {{ r.income_median|rm(0) }}{% if r.income_source == 'negeri' %}<sup title="Anggaran negeri">*</sup>{% endif %}</td>
+          <td class="num"><span class="badge {{ 'red' if share > 0.08 else ('warn' if share > 0.06 else '') }}">{{ share|pct }}</span></td>
+          <td class="num muted">{{ r.coverage|pct(0) }}</td>
+          <td class="num muted">{{ r.poverty_absolute|rm(1) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="tiny muted" style="margin-top:10px">* Pendapatan median negeri digunakan apabila data daerah tidak tersedia. Liputan harga menunjukkan bahagian bakul yang mempunyai harga peringkat daerah; selebihnya diisi dengan median negeri atau kebangsaan.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/map.js"></script>
+<script>
+  initDistrictMap("map", { legendId: "map-legend" });
+  const q = document.getElementById("q");
+  const sf = document.getElementById("stateFilter");
+  const rows = Array.from(document.querySelectorAll("#districtTable tbody tr"));
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    const st = sf.value;
+    rows.forEach((tr) => {
+      const okName = !term || tr.dataset.name.includes(term);
+      const okState = !st || tr.dataset.state === st;
+      tr.style.display = okName && okState ? "" : "none";
+    });
+  }
+  q.addEventListener("input", apply);
+  sf.addEventListener("change", apply);
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+# Kos Hidup Kita
+
+Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka
+**Bank Negara Malaysia (BNM)**, **OpenDOSM** dan **PriceCatcher (KPDN)**.
+
+## Apa yang ia jawab
+
+- Berapa kos bakul 20 barangan asas di setiap daerah, bulan demi bulan?
+- Berapa peratus pendapatan isi rumah median habis untuk makanan asas?
+- Berapa ansuran pinjaman pada kadar OPR sekarang, dan apa jadi jika OPR berubah?
+- Bagaimana harga satu barangan berubah antara negeri dan sepanjang tahun?
+
+## Halaman
+
+| Laluan | Kandungan |
+|---|---|
+| `/` | Ringkasan nasional + peta + daerah termahal/termurah |
+| `/peta` | Peta choropleth semua daerah + jadual boleh tapis |
+| `/kawasan/{negeri}/{daerah}` | Pecahan 20 barangan, trend 13 bulan, profil kawasan |
+| `/kalkulator` | Bajet bulanan: makanan + petrol + perumahan vs pendapatan |
+| `/opr` | Sejarah OPR, simulator ansuran, komposisi hutang isi rumah |
+| `/harga` | Explorer harga barangan mengikut negeri |
+| `/tentang` | Metodologi, sumber, had data |
+| `/api/*` | JSON: `summary`, `districts`, `district/..`, `opr`, `trends`, `item/{code}` |
+
+## Struktur projek
+
+```
+etl/                 # Saluran data (Python)
+  sources.py         #   URL sumber + cache
+  districts.py       #   jadual padanan nama daerah
+  basket.json        #   definisi bakul (barangan + kuantiti)
+  build.py           #   muat turun, agregat, bina SQLite
+app/                 # Aplikasi web (FastAPI + Jinja)
+  main.py            #   laluan halaman + API
+  queries.py         #   pertanyaan SQL
+  templates/         #   antara muka Bahasa Melayu
+  static/            #   CSS, JS peta, geojson
+data/                # SQLite + cache mentah (tidak di-commit)
+```
+
+## Mula
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+
+# Bina pangkalan data (muat turun ~30 MB PriceCatcher untuk 13 bulan)
+python -m etl.build
+
+# Jalankan
+uvicorn app.main:app --reload
+```
+
+Buka <http://127.0.0.1:8000>.
+
+Untuk bina lebih pantas dengan 3 bulan sahaja:
+
+```powershell
+$env:KHK_MONTHS="3"; python -m etl.build
+```
+
+## Sumber data
+
+- **BNM Data Catalogue** — OPR, SRR, kadar faedah, pinjaman isi rumah mengikut tujuan,
+  pinjaman mengikut negeri: <https://data.bnm.gov.my>
+- **OpenDOSM** — CPI, pendapatan & kemiskinan daerah, populasi, tenaga buruh:
+  <https://open.dosm.gov.my>
+- **PriceCatcher (KPDN)** — harga transaksi harian di premis:
+  <https://data.gov.my/data-catalogue/pricecatcher>
+- **Sempadan daerah** — geoBoundaries ADM2 (CC BY 4.0)
+
+## Metodologi ringkas
+
+1. Harga setiap barangan diagregat ke median mengikut `(bulan, barangan, negeri, daerah)`.
+2. Harga daerah digunakan jika ≥ 3 premis melaporkan; jika tidak, median negeri (≥ 5),
+   kemudian median kebangsaan. Peratus liputan disimpan dan dipaparkan.
+3. Kos bakul = Σ (harga × kuantiti bulanan) menggunakan `etl/basket.json`.
+4. Beban = kos bakul ÷ pendapatan isi rumah median daerah (HIES 2024; sandaran negeri
+   jika tiada).
+5. Kalkulator menskalakan makanan dengan `(isi rumah / 4) ^ 0.85`.
+
+## Had
+
+- Bakul bukan kos hidup penuh: tiada sewa, utiliti, pengangkutan, pendidikan, kesihatan.
+- Data pendapatan ialah snapshot HIES, bukan siri bulanan.
+- PriceCatcher ialah data pengawasan harga, bukan ukuran inflasi.
+- Nama daerah berbeza antara sumber; lihat `etl/districts.py` untuk padanan.
+- OPR ialah tarikh keputusan, bukan kadar harian.
+
+## Lesen
+
+Kod: MIT. Data: CC BY 4.0 (DOSM/KPDN) dan terma penggunaan BNM.
+Projek bebas; bukan laman rasmi kerajaan.

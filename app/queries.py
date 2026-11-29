@@ -1,0 +1,200 @@
+"""Read-only queries used by the web app."""
+from __future__ import annotations
+
+import pandas as pd
+
+from .db import frame, query
+
+BASKET_ITEMS = 20
+
+
+def categories(df: pd.DataFrame) -> list[tuple[str, str]]:
+    out = []
+    for state in sorted(df["state"].unique()):
+        out.append((state, state))
+    return out
+
+
+def summary() -> dict:
+    opr = query("SELECT * FROM opr ORDER BY date DESC LIMIT 2")
+    cpi = query(
+        "SELECT * FROM cpi WHERE division='overall' ORDER BY date DESC LIMIT 1"
+    )
+    lfs = query("SELECT * FROM labour_force ORDER BY date DESC LIMIT 1")
+    fuel = query("SELECT * FROM fuel ORDER BY date DESC LIMIT 1")
+    loans = query(
+        "SELECT date, SUM(outstanding) AS total FROM household_loans "
+        "WHERE purpose='total' GROUP BY date ORDER BY date DESC LIMIT 1"
+    )
+    prof = frame("SELECT * FROM district_profile")
+    month = prof["month"].max() if not prof.empty else None
+    basket = float(prof["cost"].median()) if not prof.empty else 0.0
+    pop = prof["population"].fillna(0)
+    income = (
+        float((prof["income_median"] * pop).sum() / pop.sum())
+        if pop.sum()
+        else 0.0
+    )
+    return {
+        "opr": dict(opr[0]) if opr else None,
+        "opr_prev": dict(opr[1]) if len(opr) > 1 else None,
+        "cpi": dict(cpi[0]) if cpi else None,
+        "lfs": dict(lfs[0]) if lfs else None,
+        "fuel": dict(fuel[0]) if fuel else None,
+        "debt": dict(loans[0]) if loans else None,
+        "basket_month": month,
+        "basket": basket,
+        "income": income,
+        "districts": len(prof),
+    }
+
+
+def districts() -> pd.DataFrame:
+    return frame("SELECT * FROM district_profile ORDER BY cost DESC")
+
+
+def district(state: str, name: str) -> dict | None:
+    rows = query(
+        "SELECT * FROM district_profile WHERE state=? AND district=?", (state, name)
+    )
+    if not rows:
+        return None
+    prof = dict(rows[0])
+    lines = frame(
+        "SELECT * FROM basket_line WHERE state=? AND district=? AND month=? "
+        "ORDER BY cost DESC",
+        (state, name, prof["month"]),
+    )
+    national = frame(
+        "SELECT item_key, price AS national_price FROM basket_line "
+        "WHERE state='W.P. Kuala Lumpur' AND district='W.P. Kuala Lumpur' AND month=?",
+        (prof["month"],),
+    )
+    lines = lines.merge(national, on="item_key", how="left")
+    lines["diff"] = (lines["price"] / lines["national_price"] - 1) * 100
+    trend = frame(
+        "SELECT month, cost FROM basket_cost WHERE state=? AND district=? ORDER BY month",
+        (state, name),
+    )
+    return {
+        "profile": prof,
+        "lines": lines.to_dict("records"),
+        "trend": trend.to_dict("records"),
+    }
+
+
+def opr_history() -> dict:
+    rows = query("SELECT * FROM opr ORDER BY date")
+    series = [dict(r) for r in rows]
+    moves = []
+    for prev, cur in zip(series, series[1:]):
+        if cur["rate"] != prev["rate"]:
+            moves.append(
+                {
+                    "date": cur["date"],
+                    "from": prev["rate"],
+                    "to": cur["rate"],
+                    "delta": round(cur["rate"] - prev["rate"], 2),
+                }
+            )
+    return {"series": series, "moves": moves}
+
+
+def debt_composition() -> pd.DataFrame:
+    latest = query(
+        "SELECT date FROM household_loans WHERE purpose='total' "
+        "ORDER BY date DESC LIMIT 1"
+    )
+    if not latest:
+        return pd.DataFrame()
+    date = latest[0]["date"]
+    df = frame(
+        "SELECT purpose, outstanding FROM household_loans WHERE date=? "
+        "AND purpose != 'total' ORDER BY outstanding DESC",
+        (date,),
+    )
+    total = float(
+        query(
+            "SELECT outstanding FROM household_loans WHERE date=? AND purpose='total'",
+            (date,),
+        )[0]["outstanding"]
+    )
+    df["share"] = df["outstanding"] / total
+    df.attrs["date"] = date
+    df.attrs["total"] = total
+    df["label"] = df["purpose"].map(
+        {
+            "residential_property": "Hartanah kediaman",
+            "fixed_assets_vehicles_cars": "Kenderaan",
+            "personal_uses": "Kegunaan peribadi",
+            "non_residential_property": "Hartanah bukan kediaman",
+            "securities": "Sekuriti",
+            "credit_card": "Kad kredit",
+            "other_purposes": "Lain-lain",
+        }
+    ).fillna(df["purpose"])
+    return df
+
+
+def state_loans() -> pd.DataFrame:
+    df = frame(
+        "SELECT l.state, l.outstanding, p.population "
+        "FROM loans_state l JOIN (SELECT state, MAX(date) AS d FROM loans_state GROUP BY state) x "
+        "ON l.state=x.state AND l.date=x.d "
+        "JOIN (SELECT state, SUM(population) AS population FROM population_district "
+        "WHERE date=(SELECT MAX(date) FROM population_district) GROUP BY state) p "
+        "ON p.state=l.state ORDER BY l.outstanding DESC"
+    )
+    df["per_capita"] = df["outstanding"] / (df["population"] * 1000)
+    return df
+
+
+def items() -> pd.DataFrame:
+    return frame(
+        "SELECT i.item_code, i.item, i.unit, i.item_group, COUNT(p.month) AS months "
+        "FROM items i JOIN price_national p ON p.item_code=i.item_code "
+        "GROUP BY i.item_code ORDER BY i.item_group, i.item"
+    )
+
+
+def item_history(code: int) -> dict:
+    national = frame(
+        "SELECT month, median, n FROM price_national WHERE item_code=? ORDER BY month",
+        (code,),
+    )
+    latest = query("SELECT MAX(month) AS m FROM price_state")
+    month = latest[0]["m"]
+    states = frame(
+        "SELECT state, median, n FROM price_state WHERE item_code=? AND month=? "
+        "ORDER BY median",
+        (code, month),
+    )
+    info = query("SELECT * FROM items WHERE item_code=?", (code,))
+    return {
+        "info": dict(info[0]) if info else None,
+        "national": national.to_dict("records"),
+        "states": states.to_dict("records"),
+        "month": month,
+    }
+
+
+def trends() -> dict:
+    b = frame("SELECT month, cost FROM basket_cost ORDER BY month")
+    basket = b.groupby("month", as_index=False)["cost"].median()
+    cpi = frame(
+        'SELECT date, "index" FROM cpi WHERE division=\'overall\' ORDER BY date'
+    )
+    opr = frame("SELECT date, rate FROM opr ORDER BY date")
+    return {
+        "basket": basket.to_dict("records"),
+        "cpi": cpi.to_dict("records"),
+        "opr": opr.to_dict("records"),
+    }
+
+
+def district_options() -> list[dict]:
+    df = frame(
+        "SELECT state, district, cost, income_median FROM district_profile "
+        "ORDER BY state, district"
+    )
+    return df.to_dict("records")

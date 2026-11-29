@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Tentang & metodologi — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Tentang</div>
+  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">Bagaimana angka ini dikira</h1>
+  <p class="lead">
+    Kos Hidup Kita ialah projek data terbuka yang menggabungkan tiga sumber rasmi untuk
+    menjawab satu soalan: berapa kos barangan asas di sesuatu daerah, dan berapa besar
+    bebannya kepada isi rumah di sana?
+  </p>
+
+  <div class="grid-3" style="margin-top:26px">
+    <div class="card">
+      <div class="badge">1</div>
+      <h3 style="margin-top:12px">Harga</h3>
+      <p class="small muted">
+        Setiap bulan, PriceCatcher merekod harga di pasar basah, pasar raya dan kedai.
+        Kami ambil median harga setiap barangan mengikut daerah, dengan syarat sekurang-kurangnya
+        tiga premis melaporkan barangan itu.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge">2</div>
+      <h3 style="margin-top:12px">Bakul</h3>
+      <p class="small muted">
+        20 barangan asas dengan kuantiti anggaran sebulan untuk isi rumah empat orang:
+        protein, karbohidrat, sayur, rempah dan barang dapur.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge">3</div>
+      <h3 style="margin-top:12px">Beban</h3>
+      <p class="small muted">
+        Kos bakul dibandingkan dengan pendapatan isi rumah median daerah (HIES).
+        Nisbah ini menunjukkan berapa peratus pendapatan habis untuk makanan asas.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Formula</h2>
+      <div class="card">
+        <p class="small"><strong>Kos bakul</strong></p>
+        <p class="small muted" style="font-family:ui-monospace,Consolas,monospace">
+          Kos = Σ (harga median barangan × kuantiti bulanan)
+        </p>
+        <p class="small" style="margin-top:16px"><strong>Keutamaan harga</strong></p>
+        <ol class="small muted" style="padding-left:18px">
+          <li>Median daerah (≥ 3 premis melaporkan)</li>
+          <li>Median negeri (≥ 5 premis melaporkan)</li>
+          <li>Median kebangsaan</li>
+        </ol>
+        <p class="small" style="margin-top:16px"><strong>Beban bakul</strong></p>
+        <p class="small muted" style="font-family:ui-monospace,Consolas,monospace">
+          Beban = kos bakul ÷ pendapatan median isi rumah
+        </p>
+        <p class="small" style="margin-top:16px"><strong>Kalkulator</strong></p>
+        <p class="small muted" style="font-family:ui-monospace,Consolas,monospace">
+          Kos makanan = bakul × (isi rumah ÷ 4)<sup>0.85</sup>
+        </p>
+        <p class="tiny muted">
+          Eksponen 0.85 menganggarkan ekonomi bidangan: isi rumah dua kali lebih besar
+          tidak perlu dua kali ganda makanan.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h2>Sumber data</h2>
+      <div class="table-wrap card flush">
+        <table class="data">
+          <thead><tr><th>Data</th><th>Sumber</th><th>Kekerapan</th></tr></thead>
+          <tbody>
+            <tr><td>Harga barangan</td><td>PriceCatcher (KPDN)</td><td>Bulanan</td></tr>
+            <tr><td>Pendapatan & kemiskinan daerah</td><td>DOSM (HIES)</td><td>2–3 tahun</td></tr>
+            <tr><td>Populasi daerah</td><td>DOSM</td><td>Tahunan</td></tr>
+            <tr><td>OPR</td><td>BNM</td><td>Setiap keputusan MPC</td></tr>
+            <tr><td>Kadar pinjaman</td><td>BNM</td><td>Bulanan</td></tr>
+            <tr><td>Hutang isi rumah</td><td>BNM</td><td>Bulanan</td></tr>
+            <tr><td>Pinjaman mengikut negeri</td><td>BNM</td><td>Bulanan</td></tr>
+            <tr><td>Harga minyak</td><td>Kementerian Kewangan</td><td>Mingguan</td></tr>
+            <tr><td>CPI</td><td>DOSM</td><td>Bulanan</td></tr>
+            <tr><td>Pengangguran</td><td>DOSM (LFS)</td><td>Bulanan</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tiny muted" style="margin-top:10px">
+        Semua pautan boleh didapati di <a href="https://data.bnm.gov.my" target="_blank" rel="noopener">data.bnm.gov.my</a>,
+        <a href="https://open.dosm.gov.my" target="_blank" rel="noopener">open.dosm.gov.my</a> dan
+        <a href="https://data.gov.my" target="_blank" rel="noopener">data.gov.my</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Had dan peringatan</h2>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="callout warn">
+      <strong>Bukan kos hidup penuh.</strong> Bakul ini hanya makanan asas. Ia tidak termasuk
+      sewa, utiliti, pengangkutan, pendidikan, kesihatan, penjagaan anak atau simpanan.
+    </div>
+    <div class="callout">
+      <strong>Pendapatan ialah snapshot.</strong> Data HIES dikemas kini setiap 2–3 tahun.
+      Perubahan gaji sejak tahun rujukan tidak tercermin dalam nisbah beban.
+    </div>
+    <div class="callout info">
+      <strong>PriceCatcher bukan CPI.</strong> Ia data pengawasan harga pada premis terpilih.
+      Inflasi rasmi hendaklah menggunakan CPI DOSM.
+    </div>
+    <div class="callout info">
+      <strong>Pemetaan daerah.</strong> Nama daerah dalam PriceCatcher, DOSM dan sempadan peta
+      tidak seratus peratus seragam. Kami menggunakan jadual padanan dan median negeri sebagai
+      sandaran; liputan harga dipaparkan pada setiap daerah.
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Status data</h2>
+  <div class="card">
+    <dl class="kv">
+      <dt>Bulan bakul</dt><dd>{{ s.basket_month|month_ms }}</dd>
+      <dt>Daerah</dt><dd>{{ s.districts }}</dd>
+      <dt>Bakul median kebangsaan</dt><dd>RM {{ s.basket|rm(2) }}</dd>
+      <dt>OPR terkini</dt><dd>{{ s.opr.rate|rm(2) }}% ({{ s.opr.date|date_ms }})</dd>
+      <dt>Hutang isi rumah</dt><dd>RM {{ (s.debt.total / 1000000000000)|rm(2) }} trilion ({{ s.debt.date|month_ms }})</dd>
+    </dl>
+    <p class="tiny muted" style="margin-top:14px">
+      Dikemas kini secara manual melalui saluran ETL. Untuk menjana semula:
+      <code>python -m etl.build</code>.
+    </p>
+  </div>
+
+  <div class="callout" style="margin-top:22px">
+    <strong>Penafian:</strong> Ini projek bebas untuk tujuan pendidikan dan penyelidikan.
+    Ia bukan laman rasmi kerajaan dan bukan nasihat kewangan. Rujuk sumber asal sebelum
+    membuat keputusan.
+  </div>
+</section>
+{% endblock %}

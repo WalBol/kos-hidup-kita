@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Harga barangan — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">PriceCatcher · KPDN</div>
+  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">Harga barangan, negeri demi negeri</h1>
+  <p class="lead">
+    Lebih 1.7 juta harga direkod setiap bulan di hampir 4,000 premis. Pilih barangan
+    untuk melihat harga median kebangsaan dan perbandingan antara negeri.
+  </p>
+
+  <form method="get" action="/harga" style="margin-top:22px">
+    <div class="field" style="max-width:520px">
+      <label for="code">Pilih barangan</label>
+      <select id="code" name="code" onchange="this.form.submit()">
+        {% for st in rows|groupby('item_group') %}
+          <optgroup label="{{ st.grouper }}">
+            {% for r in st.list %}
+            <option value="{{ r.item_code }}" {% if r.item_code == code %}selected{% endif %}>{{ r.item }} ({{ r.unit }})</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+
+  {% if data.info %}
+  <div class="grid-3" style="margin-top:26px">
+    <div class="stat accent">
+      <div class="label">Harga median kebangsaan</div>
+      <div class="value">RM {{ (data.national[-1].median if data.national else 0)|rm(2) }}</div>
+      <div class="foot">{{ data.month|month_ms }} · {{ data.info.unit }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Kategori</div>
+      <div class="value" style="font-size:1.15rem;font-family:inherit;font-weight:650;margin-top:12px">{{ data.info.item_group }}</div>
+      <div class="foot">{{ data.info.item_category }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Liputan</div>
+      <div class="value">{{ data.states|length }}<small> negeri</small></div>
+      <div class="foot">{{ data.month|month_ms }}</div>
+    </div>
+  </div>
+
+  <div class="split" style="margin-top:30px">
+    <div class="card">
+      <h3>{{ data.info.item }}</h3>
+      <div class="chart sm"><canvas id="priceChart"></canvas></div>
+      <p class="tiny muted" style="margin-top:8px">Median harga kebangsaan seunit, 13 bulan terakhir.</p>
+    </div>
+    <div class="card">
+      <h3>Perbandingan negeri</h3>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Negeri</th><th class="num">Median</th><th class="num">Bil.</th></tr></thead>
+          <tbody>
+            {% set top = data.states[-1].median if data.states else 1 %}
+            {% for st in data.states|sort(attribute='median') %}
+            <tr>
+              <td>{{ st.state }}</td>
+              <td class="num">RM {{ st.median|rm(2) }}</td>
+              <td class="num muted">{{ st.n }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:22px">
+    <strong>Nota:</strong> PriceCatcher ialah data pengawasan harga, bukan ukuran inflasi rasmi.
+    Sesetengah barangan mungkin tiada di premis tertentu, dan harga boleh berbeza mengikut jenama
+    atau gred. Untuk inflasi, gunakan data CPI DOSM.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const nat = {{ data.national|tojson }};
+  new Chart(document.getElementById("priceChart"), {
+    type: "line",
+    data: {
+      labels: nat.map((d) => d.month),
+      datasets: [{
+        data: nat.map((d) => d.median),
+        borderColor: "#0b6b4f",
+        backgroundColor: "rgba(11,107,79,.12)",
+        fill: true,
+        tension: .3,
+        pointRadius: 3,
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => "RM" + Number(c.raw).toFixed(2) } } },
+      scales: {
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#ece7db" } },
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+      },
+    },
+  });
+</script>
+{% endblock %}

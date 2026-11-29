@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kos Hidup Kita{% endblock %}</title>
+  <meta name="description" content="Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka BNM, DOSM dan KPDN.">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">KHK</span>
+      <span class="brand-text">
+        <strong>Kos Hidup Kita</strong>
+        <small>Data terbuka untuk rakyat</small>
+      </span>
+    </a>
+    <nav class="nav">
+      {% for href, label in nav %}
+        <a href="{{ href }}" class="{% if active == href or (href != '/' and active.startswith(href)) %}is-active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</header>
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="footer-brand">Kos Hidup Kita</div>
+      <p>Projek data terbuka untuk memahami kos sara hidup mengikut daerah. Bukan laman rasmi kerajaan.</p>
+    </div>
+    <div>
+      <div class="footer-title">Sumber data</div>
+      <ul>
+        <li><a href="https://data.bnm.gov.my" target="_blank" rel="noopener">Bank Negara Malaysia</a></li>
+        <li><a href="https://open.dosm.gov.my" target="_blank" rel="noopener">OpenDOSM (DOSM)</a></li>
+        <li><a href="https://data.gov.my/data-catalogue/pricecatcher" target="_blank" rel="noopener">PriceCatcher (KPDN)</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-title">Lesen</div>
+      <p>Data DOSM & KPDN: CC BY 4.0. Data BNM: terma penggunaan BNM. Kod: MIT.</p>
+    </div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

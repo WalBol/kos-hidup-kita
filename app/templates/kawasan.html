@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.district }}, {{ profile.state }} — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">{{ profile.state }} · {{ profile.month|month_ms }}</div>
+  <div style="display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:end">
+    <div>
+      <h1 style="font-size:clamp(1.9rem,3.6vw,2.8rem)">{{ profile.district }}</h1>
+      <p class="lead" style="margin-bottom:0">
+        Bakul asas sebulan untuk isi rumah empat orang, berdasarkan harga median di daerah ini.
+      </p>
+    </div>
+    <div style="text-align:right">
+      <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.1em">Kos bakul asas</div>
+      <div class="result-total">RM {{ profile.cost|rm(2) }}</div>
+      <div class="tiny muted">{{ profile.coverage|pct(0) }} harga pada peringkat daerah</div>
+    </div>
+  </div>
+
+  <div class="grid-4" style="margin-top:30px">
+    <div class="stat accent">
+      <div class="label">Beban bakul</div>
+      <div class="value">{{ profile.share_income|pct }}</div>
+      <div class="foot">daripada pendapatan median RM {{ profile.income_median|rm(0) }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Pendapatan median</div>
+      <div class="value">RM {{ profile.income_median|rm(0) }}</div>
+      <div class="foot">Isi rumah · HIES{% if profile.income_source == 'negeri' %} (anggaran negeri){% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Kemiskinan mutlak</div>
+      <div class="value">{{ profile.poverty_absolute|rm(1) }}<small>%</small></div>
+      <div class="foot">Kadar kemiskinan daerah</div>
+    </div>
+    <div class="stat">
+      <div class="label">Populasi</div>
+      <div class="value">{{ (profile.population * 1000)|rm(0) }}</div>
+      <div class="foot">Anggaran penduduk</div>
+    </div>
+  </div>
+
+  {% if profile.coverage < 0.5 %}
+  <div class="callout warn" style="margin-top:18px">
+    <strong>Liputan harga tempatan terhad.</strong>
+    Hanya {{ profile.coverage|pct(0) }} bakul mempunyai harga peringkat daerah. Selebihnya
+    menggunakan median negeri atau kebangsaan, jadi angka ini kurang tepat untuk kawasan ini.
+  </div>
+  {% endif %}
+
+  <div class="split" style="margin-top:34px">
+    <div>
+      <h2>Pecahan bakul</h2>
+      <p class="muted small" style="margin-top:-4px">
+        Harga seunit berbanding harga di Kuala Lumpur. Barangan tanpa harga daerah menggunakan median negeri atau kebangsaan.
+      </p>
+      <div class="table-wrap card flush">
+        <table class="data">
+          <thead>
+            <tr><th>Barangan</th><th class="num">Kuantiti</th><th class="num">Harga</th><th class="num">Kos</th><th class="num">vs KL</th><th>Sumber</th></tr>
+          </thead>
+          <tbody>
+            {% for l in lines %}
+            <tr>
+              <td>{{ l.label }}<br><span class="tiny muted">{{ l.group }}</span></td>
+              <td class="num">{{ l.qty }} × {{ l.unit }}</td>
+              <td class="num">RM {{ l.price|rm(2) }}</td>
+              <td class="num">RM {{ l.cost|rm(2) }}</td>
+              <td class="num">
+                {% if l.diff is number %}
+                  <span class="{{ 'badge red' if l.diff > 5 else ('badge warn' if l.diff > 0 else 'badge') }}">{{ '%+.1f'|format(l.diff) }}%</span>
+                {% else %}<span class="muted">-</span>{% endif %}
+              </td>
+              <td><span class="tiny muted">{{ l.source }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3"><strong>Jumlah bakul asas</strong></td>
+              <td class="num"><strong>RM {{ profile.cost|rm(2) }}</strong></td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>Trend 13 bulan</h3>
+        <div class="chart sm"><canvas id="trendChart"></canvas></div>
+        <p class="tiny muted" style="margin-top:8px">Kos bakul asas yang sama, dinilai semula setiap bulan.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Profil kawasan</h3>
+        <dl class="kv">
+          <dt>Negeri</dt><dd>{{ profile.state }}</dd>
+          <dt>Pendapatan min</dt><dd>RM {{ profile.income_mean|rm(0) }}</dd>
+          <dt>Kemiskinan relatif</dt><dd>{{ profile.poverty_relative|rm(1) }}%</dd>
+          <dt>Pinjaman per kapita</dt><dd>RM {{ profile.loans_per_capita|rm(0) }}</dd>
+          <dt>Kos bakul per orang</dt><dd>RM {{ (profile.cost / 4)|rm(2) }}</dd>
+        </dl>
+        <a class="btn" style="width:100%;margin-top:16px" href="/kalkulator?state={{ profile.state|urlencode }}&district={{ profile.district|urlencode }}">Kira bajet penuh saya</a>
+      </div>
+
+      <div class="callout" style="margin-top:16px">
+        <strong>Peringatan:</strong> bakul ini hanya makanan asas. Kos sebenar termasuk sewa,
+        elektrik, pengangkutan dan pendidikan.
+      </div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <a class="btn ghost" href="/peta">← Semua daerah</a>
+    <a class="btn ghost" href="/opr">Lihat kesan OPR →</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const trend = {{ trend|tojson }};
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: trend.map((d) => d.month),
+      datasets: [{
+        data: trend.map((d) => d.cost),
+        borderColor: "#0b6b4f",
+        backgroundColor: "rgba(11,107,79,.12)",
+        fill: true,
+        tension: .32,
+        pointRadius: 3,
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => "RM" + Number(c.raw).toFixed(2) } } },
+      scales: {
+        y: { ticks: { callback: (v) => "RM" + v }, grid: { color: "#ece7db" } },
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+      },
+    },
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Kalkulator sara hidup — Kos Hidup Kita{% endblock %}
+
+{% block content %}
+<section class="section wrap">
+  <div class="eyebrow">Kalkulator</div>
+  <h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">Berapa bajet bulanan anda?</h1>
+  <p class="lead">
+    Pilih kawasan dan saiz isi rumah. Kami gunakan kos bakul asas di kawasan itu,
+    harga minyak semasa dan ansuran perumahan anda untuk menganggarkan bajet penuh.
+  </p>
+
+  <div class="split" style="margin-top:28px">
+    <form class="card" method="get" action="/kalkulator">
+      <h3>Maklumat isi rumah</h3>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field" style="grid-column:1/-1">
+          <label for="area">Daerah</label>
+          <select id="area" name="area">
+            {% for st in options|groupby('state') %}
+              <optgroup label="{{ st.grouper }}">
+                {% for o in st.list %}
+                <option value="{{ o.state }}|{{ o.district }}" {% if o.state == state and o.district == district %}selected{% endif %}>{{ o.district }} — RM {{ o.cost|rm(2) }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="size">Bilangan isi rumah</label>
+          <input id="size" name="size" type="number" min="1" max="12" step="1" value="{{ result.size|int }}">
+          <span class="hint">Kos makanan diskalakan dengan ekonomi bidangan.</span>
+        </div>
+        <div class="field">
+          <label for="fuel">Penggunaan petrol (liter/bulan)</label>
+          <input id="fuel" name="fuel" type="number" min="0" max="500" step="10" value="{{ result.fuel|int }}">
+          <span class="hint">Contoh: 100 L ≈ 1,200 km sebulan.</span>
+        </div>
+        <div class="field">
+          <label for="housing">Sewa / ansuran bulanan (RM)</label>
+          <input id="housing" name="housing" type="number" min="0" step="50" value="{{ result.housing|int }}">
+          <span class="hint">Kosongkan jika tiada.</span>
+        </div>
+        <div class="field" style="justify-content:end">
+          <label class="check"><input type="checkbox" name="budi" value="1" {% if result.budi %}checked{% endif %}> Harga RON95 BUDI 95</label>
+          <span class="hint">Pasaran RM{{ result.fuel_market|rm(2) }} · BUDI 95 RM{{ result.fuel_budi|rm(2) }}. Digunakan: RM{{ result.fuel_price|rm(2) }}/liter.</span>
+        </div>
+      </div>
+      <button class="btn" style="margin-top:18px;width:100%" type="submit">Kira bajet</button>
+      <p class="tiny muted" style="margin-top:12px">
+        Anggaran sahaja, bukan nasihat kewangan. Data harga {{ result.size|int }} ahli isi rumah
+        tidak mengambil kira diet, kesihatan atau keperluan khas.
+      </p>
+    </form>
+
+    <div>
+      <div class="card">
+        <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.1em">Anggaran kos bulanan · {{ district }}, {{ state }}</div>
+        <div class="result-total" style="margin-top:8px">RM {{ result.total|rm(2) }}</div>
+        <p class="small muted" style="margin-bottom:0">
+          {{ result.share|pct }} daripada pendapatan median RM {{ result.income|rm(0) }}
+        </p>
+
+        <div class="breakdown">
+          <div class="breakdown-row">
+            <span>Makanan asas</span>
+            <div class="bar"><span style="width:{{ (result.basket / result.total * 100)|round(1) }}%"></span></div>
+            <span class="num">RM {{ result.basket|rm(2) }}</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Pengangkutan</span>
+            <div class="bar"><span style="width:{{ (result.fuel_cost / result.total * 100)|round(1) }}%;background:#c9922f"></span></div>
+            <span class="num">RM {{ result.fuel_cost|rm(2) }}</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Perumahan</span>
+            <div class="bar"><span style="width:{{ (result.housing / result.total * 100)|round(1) }}%;background:#1f4e8c"></span></div>
+            <span class="num">RM {{ result.housing|rm(2) }}</span>
+          </div>
+        </div>
+
+        <hr class="hr">
+        <div class="grid-2" style="gap:12px">
+          <div>
+            <div class="tiny muted">Baki selepas kos</div>
+            <div style="font-family:Georgia,serif;font-size:1.5rem" class="{{ 'muted' if result.leftover < 0 else '' }}">
+              {{ '−' if result.leftover < 0 else '' }}RM {{ (result.leftover|abs)|rm(2) }}
+            </div>
+          </div>
+          <div>
+            <div class="tiny muted">Kos per orang</div>
+            <div style="font-family:Georgia,serif;font-size:1.5rem">RM {{ result.per_person|rm(2) }}</div>
+          </div>
+        </div>
+        {% if result.leftover < 0 %}
+        <div class="callout warn" style="margin-top:16px">
+          Anggaran kos melebihi pendapatan median kawasan ini. Semak semula andaian sewa,
+          bilangan kenderaan atau saiz isi rumah.
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Andaian</h3>
+        <ul class="small muted" style="padding-left:18px;margin:0">
+          <li>Bakul asas 4 orang = RM {{ chosen.cost|rm(2) }} ({{ result.size|int }} orang × faktor {{ result.scale|rm(2) }}).</li>
+          <li>Petrol {{ result.fuel|int }} L × RM {{ result.fuel_price|rm(2) }}.</li>
+          <li>Pendapatan median isi rumah {{ district }}: RM {{ result.income|rm(0) }}.</li>
+          <li>Tidak termasuk utiliti, insurans, pendidikan, kesihatan dan simpanan.</li>
+        </ul>
+        <a class="small" href="/kawasan/{{ state|urlencode }}/{{ district|urlencode }}">Lihat pecahan harga daerah ini →</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

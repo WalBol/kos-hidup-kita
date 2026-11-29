@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Kos Hidup Kita — kos sara hidup mengikut daerah{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<section class="hero wrap">
+  <div class="hero-grid">
+    <div>
+      <div class="eyebrow">Data terbuka · BNM · DOSM · KPDN</div>
+      <h1>Berapa sebenarnya kos hidup di kawasan anda?</h1>
+      <p class="lead">
+        Kami gabungkan harga barangan harian, pendapatan isi rumah dan kadar faedah
+        untuk menunjukkan kos sara hidup sebenar — daerah demi daerah, bulan demi bulan.
+      </p>
+      <form class="jump" onsubmit="event.preventDefault(); const v=this.district.value; if(v){const p=v.split('|'); location.href='/kawasan/'+encodeURIComponent(p[0])+'/'+encodeURIComponent(p[1]);}">
+        <select name="district" aria-label="Pilih daerah" style="min-width:260px">
+          <option value="">Pilih daerah anda…</option>
+          {% for st in states %}
+            <optgroup label="{{ st }}">
+              {% for o in options if o.state == st %}
+                <option value="{{ o.state }}|{{ o.district }}">{{ o.district }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+        <button class="btn" type="submit">Semak kawasan</button>
+        <a class="btn ghost" href="/kalkulator">Kira bajet saya</a>
+      </form>
+      <div class="hero-note">
+        {{ total_districts }} daerah · {{ basket['items']|length }} barangan dalam bakul asas ·
+        dikemas kini {{ s.basket_month|month_ms }}
+      </div>
+    </div>
+
+    <aside class="hero-card">
+      <div class="tiny" style="letter-spacing:.12em;text-transform:uppercase">Bakul asas · {{ s.basket_month|month_ms }}</div>
+      <div class="big">RM {{ s.basket|rm(2) }}</div>
+      <p>
+        Kos median sebulan untuk {{ basket['items']|length }} barangan asas bagi isi rumah
+        empat orang, mengikut harga di {{ total_districts }} daerah.
+      </p>
+      <hr style="border-color:rgba(255,255,255,.18)">
+      <div class="kv" style="font-size:.84rem">
+        <dt style="color:rgba(255,255,255,.7)">OPR</dt>
+        <dd style="color:#fff">{{ s.opr.rate|rm(2) }}%</dd>
+        <dt style="color:rgba(255,255,255,.7)">Inflasi (YoY)</dt>
+        <dd style="color:#fff">{{ s.cpi.inflation_yoy|rm(1) }}%</dd>
+        <dt style="color:rgba(255,255,255,.7)">Pendapatan median</dt>
+        <dd style="color:#fff">RM {{ s.income|rm(0) }}</dd>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="wrap" style="margin-top:34px">
+  <div class="grid-4">
+    <div class="stat">
+      <div class="label">OPR semasa</div>
+      <div class="value">{{ s.opr.rate|rm(2) }}<small>%</small></div>
+      <div class="foot">Keputusan {{ s.opr.date|date_ms }}{% if s.opr_prev and s.opr_prev.rate != s.opr.rate %} · sebelum ini {{ s.opr_prev.rate|rm(2) }}%{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Inflasi keseluruhan</div>
+      <div class="value">{{ s.cpi.inflation_yoy|rm(1) }}<small>%</small></div>
+      <div class="foot">Tahun ke tahun · {{ s.cpi.date|month_ms }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Pengangguran</div>
+      <div class="value">{{ s.lfs.u_rate|rm(1) }}<small>%</small></div>
+      <div class="foot">Kadar pengangguran · {{ s.lfs.date|month_ms }}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Hutang isi rumah</div>
+      <div class="value">RM {{ (s.debt.total/1000000000000)|rm(2) }}<small> trilion</small></div>
+      <div class="foot">Pinjaman bank kepada isi rumah · {{ s.debt.date|month_ms }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Peta kos bakul asas</h2>
+      <p class="muted" style="margin-top:-4px">Warna lebih merah bermaksud bakul asas lebih mahal di daerah itu.</p>
+      <div class="map-shell">
+        <div id="map"></div>
+      </div>
+      <div class="map-legend" id="map-legend"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Lima daerah termahal</h3>
+      <ul class="list-clean">
+        {% for r in priciest %}
+        <li>
+          <span><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}">{{ r.district }}</a><br><span class="tiny muted">{{ r.state }}</span></span>
+          <span class="num">RM {{ r.cost|rm(2) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <hr class="hr">
+      <h3 style="margin-bottom:12px">Lima daerah termurah</h3>
+      <ul class="list-clean">
+        {% for r in cheapest %}
+        <li>
+          <span><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}">{{ r.district }}</a><br><span class="tiny muted">{{ r.state }}</span></span>
+          <span class="num">RM {{ r.cost|rm(2) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <a class="btn ghost" style="width:100%;margin-top:16px" href="/peta">Lihat semua daerah</a>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="split">
+    <div>
+      <h2>Beban tertinggi, bukan harga tertinggi</h2>
+      <p class="lead">
+        Bakul yang mahal belum tentu membebankan. Yang menentukan ialah berapa besar
+        bahagian pendapatan isi rumah yang habis untuk makanan asas.
+      </p>
+      <div class="table-wrap card flush" style="margin-top:18px">
+        <table class="data">
+          <thead><tr><th>Daerah</th><th class="num">Bakul</th><th class="num">Pendapatan median</th><th class="num">Beban</th><th style="width:120px"></th></tr></thead>
+          <tbody>
+          {% for r in burden %}
+            {% set share = r.cost / r.income_median %}
+            <tr>
+              <td><a href="/kawasan/{{ r.state|urlencode }}/{{ r.district|urlencode }}">{{ r.district }}</a><br><span class="tiny muted">{{ r.state }}</span></td>
+              <td class="num">RM {{ r.cost|rm(2) }}</td>
+              <td class="num">RM {{ r.income_median|rm(0) }}</td>
+              <td class="num"><span class="badge {{ 'red' if share > 0.08 else ('warn' if share > 0.06 else '') }}">{{ share|pct }}</span></td>
+              <td><div class="bar"><span style="width: {{ [share / 0.10 * 100, 100]|min }}%"></span></div></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Apa dalam bakul?</h3>
+      <p class="small muted">Kuantiti anggaran sebulan untuk isi rumah empat orang.</p>
+      <ul class="list-clean">
+        {% for it in basket['items'] %}
+        <li><span>{{ it.label }}</span><span class="tiny muted">{{ it.qty }} × {{ it.unit }}</span></li>
+        {% endfor %}
+      </ul>
+      <a class="small" href="/tentang">Baca metodologi →</a>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <h2>Tiga lapisan data, satu gambar</h2>
+  <div class="grid-3" style="margin-top:18px">
+    <div class="card">
+      <div class="badge">DOSM · KPDN</div>
+      <h3 style="margin-top:12px">Harga sebenar</h3>
+      <p class="small muted">PriceCatcher merekod lebih 1.7 juta harga sebulan di hampir 4,000 premis. Kami ambil median mengikut daerah untuk {{ basket['items']|length }} barangan asas.</p>
+    </div>
+    <div class="card">
+      <div class="badge">DOSM</div>
+      <h3 style="margin-top:12px">Pendapatan & kemiskinan</h3>
+      <p class="small muted">Pendapatan isi rumah median, kadar kemiskinan dan populasi setiap daerah daripada HIES dan anggaran penduduk DOSM.</p>
+    </div>
+    <div class="card">
+      <div class="badge">BNM</div>
+      <h3 style="margin-top:12px">Kadar faedah & hutang</h3>
+      <p class="small muted">OPR, kadar pinjaman, dan komposisi hutang isi rumah — untuk mengira ansuran dan tekanan kewangan.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="callout info">
+    <strong>Nota:</strong> bakul ini mengukur kos barangan asas, bukan keseluruhan kos hidup.
+    Ia tidak termasuk sewa, utiliti, pengangkutan, pendidikan atau penjagaan kesihatan.
+    Gunakan <a href="/kalkulator">kalkulator</a> untuk bajet penuh dan <a href="/tentang">baca had data</a>.
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/map.js"></script>
+<script>initDistrictMap("map", { legendId: "map-legend", scrollWheelZoom: false, zoomControl: false });</script>
+{% endblock %}
