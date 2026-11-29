@@ -67,11 +67,11 @@ pip install -r requirements.txt
 # Bina pangkalan data (muat turun ~30 MB PriceCatcher untuk 13 bulan)
 python -m etl.build
 
-# Jalankan
-uvicorn app.main:app --reload
+# Jalankan (port 8010 secara lalai supaya tidak bertembung dengan projek lain)
+uvicorn app.main:app --reload --port 8010
 ```
 
-Buka <http://127.0.0.1:8000>.
+Buka <http://127.0.0.1:8010>.
 
 Untuk bina lebih pantas dengan 3 bulan sahaja:
 
