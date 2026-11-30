@@ -7,4 +7,5 @@ data/*.db
 data/*.db-journal
 data/*.log
 .env
+.streamlit/secrets.toml
 .DS_Store

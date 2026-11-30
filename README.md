@@ -52,6 +52,9 @@ app/                 # Aplikasi web (FastAPI + Jinja)
   forecast.py        #   model unjuran log-linear + ujian belakang
   report.py          #   laporan HTML/SVG untuk PDF
   pdf.py             #   penukaran HTML -> PDF (Chrome)
+  simple_pdf.py      #   fallback PDF tanpa pelayar (fpdf2)
+  bootstrap.py       #   nyahmampat DB semasa runtime
+streamlit_app.py     # Antara muka Streamlit (Streamlit Community Cloud)
   templates/         #   antara muka Bahasa Melayu
   static/            #   CSS, JS peta, geojson
 data/                # SQLite + cache mentah (tidak di-commit)
@@ -64,14 +67,33 @@ python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
 
-# Bina pangkalan data (muat turun ~30 MB PriceCatcher untuk 13 bulan)
+# Bina pangkalan data (muat turun ~80 MB PriceCatcher untuk 36 bulan)
 python -m etl.build
 
-# Jalankan (port 8010 secara lalai supaya tidak bertembung dengan projek lain)
+# Jalankan (FastAPI)
 uvicorn app.main:app --reload --port 8010
 ```
 
 Buka <http://127.0.0.1:8010>.
+
+### Streamlit
+
+Repo ini juga mempunyai antara muka Streamlit (`streamlit_app.py`) yang menggunakan
+pangkalan data dan model unjuran yang sama.
+
+```powershell
+python -m etl.build              # sekali sahaja
+streamlit run streamlit_app.py
+```
+
+Buka <http://127.0.0.1:8501>.
+
+Semua halaman tersedia: ringkasan + peta, perbandingan dua daerah, profil daerah,
+kalkulator, unjuran 5 tahun, OPR & hutang, harga barangan dan metodologi, dengan
+toggle English/BM.
+
+Jika `data/kos_hidup.db` tiada, aplikasi Streamlit menyahmampat
+`data/kos_hidup.db.gz` secara automatik.
 
 Untuk bina lebih pantas dengan 3 bulan sahaja:
 
@@ -130,7 +152,21 @@ warna MYDS. Komponen menggunakan corak MYDS (phase banner, callout, tag, table, 
 
 ## Hos
 
-### Docker (disyorkan untuk pelayan)
+### Streamlit Community Cloud (percuma)
+
+Repo ini sudah mempunyai `streamlit_app.py`, `.streamlit/config.toml` dan `packages.txt`
+(Chromium untuk PDF penuh; jika tiada, PDF ringkas dijana dengan `fpdf2`).
+
+1. Buka <https://share.streamlit.io> dan log masuk dengan GitHub.
+2. **Create app → Deploy a public app from GitHub** (atau beri akses kepada repo peribadi).
+3. Pilih repo `WalBol/kos-hidup-kita`, branch `master`, main file `streamlit_app.py`.
+4. Deploy. Streamlit memasang `requirements.txt` dan `packages.txt`.
+
+Nota: `data/kos_hidup.db.gz` (26 MB) disertakan dalam repo dan dinyahmampat semasa
+permulaan aplikasi. Jika pemasangan `chromium` gagal, buang baris itu daripada
+`packages.txt`; PDF akan menggunakan fallback `fpdf2`.
+
+### Docker (FastAPI)
 
 Imej mengandungi Chromium untuk penjanaan PDF, dan pangkalan data SQLite termampat
 (`data/kos_hidup.db.gz`, ~26 MB) dinyahmampat semasa build.
