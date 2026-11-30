@@ -1,4 +1,4 @@
-﻿"""Sara: Berapa kita bayar - FastAPI application."""
+﻿"""Malaysia District Living Cost - FastAPI application."""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,7 @@ from fastapi.templating import Jinja2Templates
 from . import i18n, pdf, queries, report
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Sara: Berapa kita bayar")
+app = FastAPI(title="Malaysia District Living Cost")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
 
@@ -320,8 +320,8 @@ def _report_pdf(state: str, district: str, lang: str = "en") -> tuple[Path, str]
     if data is None:
         raise HTTPException(status_code=404, detail="District not found / Kawasan tidak ditemui")
     proj = queries.projection(state, district)
-    prefix = "sara"
-    name = f"{prefix}-{_slug(district)}-{data['profile']['month']}.pdf"
+    prefix = "living-cost"
+    name = f"{prefix}-{_slug(district)}-{data['profile']['month']}-{lang}.pdf"
 
     def builder() -> str:
         return report.district_report_html(

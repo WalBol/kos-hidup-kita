@@ -142,7 +142,7 @@ a:hover { color: var(--primary-700); }
   font-weight: 800; font-size: 1.15rem; letter-spacing: 0;
 }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-text strong { font-family: var(--font-heading); font-size: 1rem; font-weight: 600; }
+.brand-text strong { font-family: var(--font-heading); font-size: .95rem; font-weight: 600; line-height: 1.2; }
 .brand-text small { color: var(--muted); font-size: .72rem; }
 
 .nav { display: flex; gap: 2px; flex-wrap: wrap; }

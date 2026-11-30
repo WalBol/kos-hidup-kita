@@ -1,4 +1,4 @@
-"""Sara: Berapa kita bayar — Streamlit front-end.
+"""Malaysia District Living Cost — Streamlit front-end.
 
 Run locally:
     streamlit run streamlit_app.py
@@ -20,7 +20,7 @@ from app import i18n, pdf, queries, report, simple_pdf
 from app.bootstrap import ROOT, ensure_db
 
 st.set_page_config(
-    page_title="Sara: Berapa kita bayar",
+    page_title="Malaysia District Living Cost",
     page_icon="🇲🇾",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -250,8 +250,8 @@ def line_chart(x, y, name: str, color: str = C["primary"], height: int = 320, y_
 # ------------------------------- sidebar -------------------------------
 
 with st.sidebar:
-    st.markdown("## Sara")
-    st.caption("Berapa kita bayar")
+    st.markdown("### " + "Malaysia District Living Cost")
+    st.caption(T("Living costs by district", "Kos sara hidup mengikut daerah"))
 
     lang_choice = st.radio(
         "Language / Bahasa",
@@ -582,7 +582,7 @@ def page_district() -> None:
         st.download_button(
             T("Download PDF report", "Muat turun laporan PDF"),
             data=pdf_bytes,
-            file_name=f"sara-{district}-{p['month']}.pdf".replace(" ", "-"),
+            file_name=f"living-cost-{district}-{p['month']}.pdf".replace(" ", "-"),
             mime="application/pdf",
             width="stretch",
         )
@@ -746,7 +746,7 @@ def page_projection() -> None:
     st.download_button(
         T("Download PDF report", "Muat turun laporan PDF"),
         data=pdf_bytes,
-        file_name=f"sara-{district}.pdf".replace(" ", "-"),
+        file_name=f"living-cost-{district}.pdf".replace(" ", "-"),
         mime="application/pdf",
     )
 
@@ -910,8 +910,8 @@ def page_about() -> None:
     st.title(T("How these numbers are calculated", "Bagaimana angka ini dikira"))
     st.write(
         T(
-            "Sara combines PriceCatcher prices, DOSM income and population data, and BNM rates.",
-            "Sara menggabungkan harga PriceCatcher, data pendapatan dan populasi DOSM, serta kadar BNM.",
+            "This project combines PriceCatcher prices, DOSM income and population data, and BNM rates.",
+            "Projek ini menggabungkan harga PriceCatcher, data pendapatan dan populasi DOSM, serta kadar BNM.",
         )
     )
 

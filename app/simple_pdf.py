@@ -13,7 +13,8 @@ from . import i18n
 
 TEXT = {
     "en": {
-        "title": "Sara Report",
+        "title": "Living Cost Report",
+        "brand": "Malaysia District Living Cost",
         "subtitle": "Basic basket report",
         "cost": "Basic basket cost",
         "income": "Median income",
@@ -35,7 +36,8 @@ TEXT = {
         "footer": "Sources: BNM, DOSM, PriceCatcher (KPDN). Not an official government site.",
     },
     "ms": {
-        "title": "Laporan Sara",
+        "title": "Laporan Kos Hidup Malaysia",
+        "brand": "Malaysia District Living Cost",
         "subtitle": "Laporan kos bakul asas",
         "cost": "Kos bakul asas",
         "income": "Pendapatan median",
@@ -109,7 +111,7 @@ def district_pdf_bytes(profile: dict, lines: list[dict], trend: list[dict], proj
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.set_title(_safe(f"{t['title']} - {profile['district']}"))
-    pdf.set_author("Sara")
+    pdf.set_author("Malaysia District Living Cost")
     pdf.add_page()
 
     width = pdf.w - pdf.l_margin - pdf.r_margin
@@ -120,7 +122,7 @@ def district_pdf_bytes(profile: dict, lines: list[dict], trend: list[dict], proj
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 15)
     pdf.set_xy(12, 7)
-    pdf.cell(0, 8, "Sara", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, _safe(t['brand']), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 9)
     pdf.set_x(12)
     pdf.cell(0, 6, _safe(f"{t['subtitle']} | {datetime.now():%d/%m/%Y}"))

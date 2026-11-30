@@ -9,7 +9,8 @@ from . import i18n
 
 TEXT = {
     "en": {
-        "title": "Sara Report",
+        "title": "Living Cost Report",
+        "brand": "Malaysia District Living Cost",
         "subtitle": "Basic basket report · open data",
         "generated": "Generated",
         "data": "Data",
@@ -48,11 +49,12 @@ TEXT = {
             "or national medians."
         ),
         "footer_left": "Sources: BNM · DOSM · PriceCatcher (KPDN). CC BY 4.0 data.",
-        "footer_right": "Not an official government site · Sara",
+        "footer_right": "Not an official government site",
         "not_provided": "not available",
     },
     "ms": {
-        "title": "Laporan Sara",
+        "title": "Laporan Kos Hidup Malaysia",
+        "brand": "Malaysia District Living Cost",
         "subtitle": "Laporan kos bakul asas · data terbuka",
         "generated": "Dijana",
         "data": "Data",
@@ -91,7 +93,7 @@ TEXT = {
             "median negeri atau kebangsaan."
         ),
         "footer_left": "Sumber: BNM · DOSM · PriceCatcher (KPDN). Data CC BY 4.0.",
-        "footer_right": "Bukan laman rasmi kerajaan · Sara",
+        "footer_right": "Bukan laman rasmi kerajaan",
         "not_provided": "tiada",
     },
 }
@@ -354,8 +356,8 @@ def district_report_html(
 <body>
   <div class="brand">
     <div class="brand-left">
-      <div class="logo">S</div>
-      <div><strong>Sara</strong><small>{t['subtitle']}</small></div>
+      <div class="logo">M</div>
+      <div><strong>{t['brand']}</strong><small>{t['subtitle']}</small></div>
     </div>
     <div class="meta">{t['generated']} {generated}<br>{t['data']} {i18n.month_label(month, lang)}</div>
   </div>
