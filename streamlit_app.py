@@ -263,14 +263,16 @@ with st.sidebar:
     st.session_state.lang = "en" if lang_choice == "English" else "ms"
 
     st.divider()
-    page = st.radio(
-        T("Page", "Halaman"),
-        PAGES,
-        index=PAGES.index(st.session_state.page),
-        format_func=lambda p: PAGE_LABELS[st.session_state.lang][p],
-        key="nav_page",
-    )
-    st.session_state.page = page
+    st.caption(T("Page", "Halaman"))
+    for key in PAGES:
+        if st.button(
+            PAGE_LABELS[st.session_state.lang][key],
+            key=f"nav_{key}",
+            width="stretch",
+            type="primary" if st.session_state.page == key else "secondary",
+        ):
+            st.session_state.page = key
+            st.rerun()
 
     st.divider()
     summary_side = load_summary()
@@ -889,15 +891,24 @@ def page_prices() -> None:
     )
 
     nat = pd.DataFrame(data["national"])
-    st.plotly_chart(line_chart(nat["month"], nat["median"], info["item"]), width="stretch")
+    if not nat.empty:
+        st.plotly_chart(line_chart(nat["month"], nat["median"], info["item"]), width="stretch")
 
-    states = pd.DataFrame(data["states"]).sort_values("median")
-    st.dataframe(
-        states.rename(columns={"state": T("State", "Negeri"), "median": T("Median", "Median"), "n": T("Obs.", "Bil.")}),
-        hide_index=True,
-        width="stretch",
-        column_config={"Median": st.column_config.NumberColumn(format="RM %.2f")},
-    )
+    if data["states"]:
+        states = pd.DataFrame(data["states"]).sort_values("median")
+        st.dataframe(
+            states.rename(columns={"state": T("State", "Negeri"), "median": T("Median", "Median"), "n": T("Obs.", "Bil.")}),
+            hide_index=True,
+            width="stretch",
+            column_config={"Median": st.column_config.NumberColumn(format="RM %.2f")},
+        )
+    else:
+        st.info(
+            T(
+                "No state-level price data for this item in the selected month.",
+                "Tiada data harga peringkat negeri untuk barangan ini pada bulan dipilih.",
+            )
+        )
     st.caption(
         T(
             "PriceCatcher is price surveillance data, not an inflation measure. Use DOSM CPI for inflation.",

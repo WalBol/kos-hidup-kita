@@ -174,13 +174,17 @@ def item_history(code: int) -> dict:
         "SELECT month, median, n FROM price_national WHERE item_code=? ORDER BY month",
         (code,),
     )
-    latest = query("SELECT MAX(month) AS m FROM price_state")
-    month = latest[0]["m"]
+    latest = query(
+        "SELECT MAX(month) AS m FROM price_state WHERE item_code=?", (code,)
+    )
+    month = latest[0]["m"] if latest and latest[0]["m"] else None
     states = frame(
         "SELECT state, median, n FROM price_state WHERE item_code=? AND month=? "
         "ORDER BY median",
         (code, month),
     )
+    if states.empty:
+        states = pd.DataFrame(columns=["state", "median", "n"])
     info = query("SELECT * FROM items WHERE item_code=?", (code,))
     return {
         "info": dict(info[0]) if info else None,
