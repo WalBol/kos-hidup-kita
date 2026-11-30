@@ -1,4 +1,4 @@
-# Kos Hidup Kita
+# Sara: Berapa kita bayar
 
 Peta kos sara hidup mengikut daerah di Malaysia, dibina daripada data terbuka
 **Bank Negara Malaysia (BNM)**, **OpenDOSM** dan **PriceCatcher (KPDN)**.

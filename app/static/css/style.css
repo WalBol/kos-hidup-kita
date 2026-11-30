@@ -139,7 +139,7 @@ a:hover { color: var(--primary-700); }
 .brand-mark {
   width: 40px; height: 40px; display: grid; place-items: center;
   background: var(--primary-600); color: #fff; border-radius: 10px;
-  font-weight: 700; font-size: .72rem; letter-spacing: .04em;
+  font-weight: 800; font-size: 1.15rem; letter-spacing: 0;
 }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text strong { font-family: var(--font-heading); font-size: 1rem; font-weight: 600; }

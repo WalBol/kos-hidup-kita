@@ -1,4 +1,4 @@
-"""Kos Hidup Kita — Streamlit front-end.
+"""Sara: Berapa kita bayar — Streamlit front-end.
 
 Run locally:
     streamlit run streamlit_app.py
@@ -20,7 +20,7 @@ from app import i18n, pdf, queries, report, simple_pdf
 from app.bootstrap import ROOT, ensure_db
 
 st.set_page_config(
-    page_title="Kos Hidup Kita",
+    page_title="Sara: Berapa kita bayar",
     page_icon="🇲🇾",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -175,11 +175,10 @@ def load_item(code: int) -> dict:
 
 @st.cache_data(show_spinner=False)
 def load_geo() -> dict:
+    from app.geo import rewind_feature_collection
+
     geo = json.loads((ROOT / "app" / "static" / "geo" / "malaysia_districts.geojson").read_text(encoding="utf-8"))
-    for feature in geo["features"]:
-        props = feature["properties"]
-        feature["id"] = f"{props['state']}|{props['district']}"
-    return geo
+    return rewind_feature_collection(geo)
 
 
 @st.cache_data(show_spinner=False, max_entries=24)
@@ -251,8 +250,8 @@ def line_chart(x, y, name: str, color: str = C["primary"], height: int = 320, y_
 # ------------------------------- sidebar -------------------------------
 
 with st.sidebar:
-    st.markdown("## Kos Hidup Kita")
-    st.caption(T("Open data for the rakyat", "Data terbuka untuk rakyat"))
+    st.markdown("## Sara")
+    st.caption("Berapa kita bayar")
 
     lang_choice = st.radio(
         "Language / Bahasa",
@@ -328,7 +327,8 @@ def page_overview() -> None:
             "key": False,
         },
     )
-    fig.update_geos(fitbounds="locations", visible=False)
+    fig.update_geos(fitbounds="geojson", visible=False)
+    fig.update_traces(marker_line_color="#FFFFFF", marker_line_width=0.4)
     fig.update_layout(
         height=520,
         margin=dict(l=0, r=0, t=0, b=0),
@@ -441,7 +441,10 @@ def page_map() -> None:
                 hoverinfo="skip",
             )
         )
-    fig.update_geos(fitbounds="locations", visible=False)
+    fig.update_geos(fitbounds="geojson", visible=False)
+    # Only the base choropleth gets thin white borders; A/B outlines stay visible.
+    fig.data[0].marker.line.color = "#FFFFFF"
+    fig.data[0].marker.line.width = 0.4
     fig.update_layout(height=520, margin=dict(l=0, r=0, t=0, b=0), coloraxis_colorbar=dict(title="RM"))
     st.plotly_chart(fig, width="stretch")
 
@@ -579,7 +582,7 @@ def page_district() -> None:
         st.download_button(
             T("Download PDF report", "Muat turun laporan PDF"),
             data=pdf_bytes,
-            file_name=f"kos-hidup-{district}-{p['month']}.pdf".replace(" ", "-"),
+            file_name=f"sara-{district}-{p['month']}.pdf".replace(" ", "-"),
             mime="application/pdf",
             width="stretch",
         )
@@ -743,7 +746,7 @@ def page_projection() -> None:
     st.download_button(
         T("Download PDF report", "Muat turun laporan PDF"),
         data=pdf_bytes,
-        file_name=f"kos-hidup-{district}.pdf".replace(" ", "-"),
+        file_name=f"sara-{district}.pdf".replace(" ", "-"),
         mime="application/pdf",
     )
 
@@ -907,8 +910,8 @@ def page_about() -> None:
     st.title(T("How these numbers are calculated", "Bagaimana angka ini dikira"))
     st.write(
         T(
-            "Kos Hidup Kita combines PriceCatcher prices, DOSM income and population data, and BNM rates.",
-            "Kos Hidup Kita menggabungkan harga PriceCatcher, data pendapatan dan populasi DOSM, serta kadar BNM.",
+            "Sara combines PriceCatcher prices, DOSM income and population data, and BNM rates.",
+            "Sara menggabungkan harga PriceCatcher, data pendapatan dan populasi DOSM, serta kadar BNM.",
         )
     )
 

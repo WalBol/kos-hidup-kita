@@ -9,7 +9,7 @@ from . import i18n
 
 TEXT = {
     "en": {
-        "title": "Cost of Living Report",
+        "title": "Sara Report",
         "subtitle": "Basic basket report · open data",
         "generated": "Generated",
         "data": "Data",
@@ -48,11 +48,11 @@ TEXT = {
             "or national medians."
         ),
         "footer_left": "Sources: BNM · DOSM · PriceCatcher (KPDN). CC BY 4.0 data.",
-        "footer_right": "Not an official government site · Kos Hidup Kita",
+        "footer_right": "Not an official government site · Sara",
         "not_provided": "not available",
     },
     "ms": {
-        "title": "Laporan Kos Sara Hidup",
+        "title": "Laporan Sara",
         "subtitle": "Laporan kos bakul asas · data terbuka",
         "generated": "Dijana",
         "data": "Data",
@@ -91,7 +91,7 @@ TEXT = {
             "median negeri atau kebangsaan."
         ),
         "footer_left": "Sumber: BNM · DOSM · PriceCatcher (KPDN). Data CC BY 4.0.",
-        "footer_right": "Bukan laman rasmi kerajaan · Kos Hidup Kita",
+        "footer_right": "Bukan laman rasmi kerajaan · Sara",
         "not_provided": "tiada",
     },
 }
@@ -231,7 +231,7 @@ h2 { font-size: 14px; margin: 22px 0 8px; }
 h3 { font-size: 11.5px; margin-bottom: 4px; }
 .brand { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2563EB; padding-bottom: 8px; }
 .brand-left { display: flex; gap: 8px; align-items: center; }
-.logo { width: 28px; height: 28px; border-radius: 7px; background: #2563EB; color: #fff; font-weight: 700; font-size: 9px; display: flex; align-items: center; justify-content: center; letter-spacing: .04em; }
+.logo { width: 28px; height: 28px; border-radius: 7px; background: #2563EB; color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; letter-spacing: .04em; }
 .brand small { display: block; color: #6B6B74; font-size: 9px; }
 .meta { text-align: right; color: #6B6B74; font-size: 9px; }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
@@ -354,8 +354,8 @@ def district_report_html(
 <body>
   <div class="brand">
     <div class="brand-left">
-      <div class="logo">KHK</div>
-      <div><strong>Kos Hidup Kita</strong><small>{t['subtitle']}</small></div>
+      <div class="logo">S</div>
+      <div><strong>Sara</strong><small>{t['subtitle']}</small></div>
     </div>
     <div class="meta">{t['generated']} {generated}<br>{t['data']} {i18n.month_label(month, lang)}</div>
   </div>
